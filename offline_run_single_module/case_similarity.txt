@@ -1,0 +1,90 @@
+Total rows: 9125
+
+Cases by module base:
+  cold: 5500 cases
+  fetch: 2250 cases
+  hot: 375 cases
+  itlb: 1000 cases
+
+================================================================================
+Analyzing metric similarity to find redundant cases...
+================================================================================
+
+Found 535 potentially redundant cases
+(within 100-count buckets on key metrics)
+
+Largest redundant groups:
+
+Group 1: 25 similar cases
+  Sample case: hot_b64_bp2_r1000_hot_4k_nstr_n512_p1_np512_l0_sn1
+  Instructions: 10435411
+  L1D refill: 
+  L2D refill: 
+
+Group 2: 25 similar cases
+  Sample case: hot_b64_bp3_r1000_hot_4k_nstr_n512_p1_np512_l0_sn1
+  Instructions: 10435411
+  L1D refill: 
+  L2D refill: 
+
+Group 3: 25 similar cases
+  Sample case: hot_b64_bp4_r1000_hot_4k_nstr_n512_p1_np512_l0_sn1
+  Instructions: 10435411
+  L1D refill: 
+  L2D refill: 
+
+Group 4: 25 similar cases
+  Sample case: fetch_b64_d2_bp1_s16_r1000_hot_4k_nstr_n512_p1_np512_l0_sn1
+  Instructions: 13865273
+  L1D refill: 
+  L2D refill: 
+
+Group 5: 25 similar cases
+  Sample case: fetch_b64_d4_bp1_s16_r1000_hot_4k_nstr_n512_p1_np512_l0_sn1
+  Instructions: 12105273
+  L1D refill: 
+  L2D refill: 
+
+Group 6: 25 similar cases
+  Sample case: fetch_b64_d4_bp2_s16_r1000_hot_4k_nstr_n512_p1_np512_l0_sn1
+  Instructions: 12105273
+  L1D refill: 
+  L2D refill: 
+
+Group 7: 25 similar cases
+  Sample case: fetch_b64_d4_bp4_s16_r1000_hot_4k_nstr_n512_p1_np512_l0_sn1
+  Instructions: 12105273
+  L1D refill: 
+  L2D refill: 
+
+Group 8: 23 similar cases
+  Sample case: fetch_b64_d2_bp2_s16_r1000_hot_4k_nstr_n512_p1_np512_l0_sn1
+  Instructions: 13865273
+  L1D refill: 
+  L2D refill: 
+
+Group 9: 23 similar cases
+  Sample case: fetch_b64_d2_bp4_s16_r1000_hot_4k_nstr_n512_p1_np512_l0_sn1
+  Instructions: 13865273
+  L1D refill: 
+  L2D refill: 
+
+Group 10: 19 similar cases
+  Sample case: hot_b64_bp3_r1000_hot_4k_nstr_n512_p1_np512_l1_sn1
+  Instructions: 11275270
+  L1D refill: 
+  L2D refill: 
+
+================================================================================
+Instruction count distribution:
+================================================================================
+  < 1k: 1 cases
+  > 1m: 9124 cases
+
+================================================================================
+Recommendations for case reduction:
+================================================================================
+Total cases: 9125
+Potential near-duplicates: ~535
+Estimated reduced case count: ~8590
+For fitting, prefer keeping diverse instruction/data patterns and representative 100k-1m instruction cases.

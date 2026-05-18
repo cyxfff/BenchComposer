@@ -3,7 +3,6 @@
 import argparse
 import json
 import sys
-from copy import deepcopy
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -11,11 +10,12 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from config import METRIC_KEYS, build_base_cfg, build_knobs, flatten_cfg
-from experiments.csv_layout import case_label
-from experiments.experiment_config import MODULE_LIBRARY_SUITE, RANDOM_COMBO_SUITE, SAFE_RANDOM_COMBO_SUITE
-from experiments.runner import apply_suite_defaults, build_combined_cfg, build_single_cfg
-from pipeline import generate_from_flat_cfg
-from utils import run_one, write_csv_row
+from config.run_config import DEFAULT_RUN_CONFIG, load_run_config, optional_int, optional_str, run_config_section
+from suites.case_lookup import build_case_index, flatten_cases, resolve_cases
+from suites.definitions import RANDOM_COMBO_SUITE, SAFE_RANDOM_COMBO_SUITE
+from suites.runner import apply_suite_defaults, build_combined_cfg, build_single_cfg
+from generator.pipeline import generate_from_flat_cfg
+from runtime.benchmark import run_one, write_csv_row
 
 
 # Edit these defaults for the common "open file, change one string, run script"
@@ -44,6 +44,11 @@ def parse_args():
         help="Case label expression. Supports a single label or a '+'-joined combo.",
     )
     parser.add_argument(
+        "--config",
+        default=str(DEFAULT_RUN_CONFIG),
+        help="Workflow config TOML. Defaults to config/run_config.toml.",
+    )
+    parser.add_argument(
         "--labels-file",
         help="Read the label expression from a text file.",
     )
@@ -54,7 +59,7 @@ def parse_args():
     parser.add_argument(
         "--defaults",
         choices=("base", "combo", "safe"),
-        default=DEFAULT_DEFAULTS_PROFILE,
+        default=None,
         help="Which suite defaults to apply before generating code.",
     )
     parser.add_argument("--allocator", choices=("posix", "arena"), help="Override memory allocator.")
@@ -76,6 +81,7 @@ def parse_args():
     parser.add_argument(
         "--no-run",
         action="store_true",
+        default=None,
         help="Only generate C/JSON, do not compile and run the benchmark.",
     )
     parser.add_argument(
@@ -91,6 +97,32 @@ def parse_args():
         help="Optional path to write raw runner output.",
     )
     return parser.parse_args()
+
+
+def apply_config_defaults(args):
+    section = run_config_section(load_run_config(args.config), "labels")
+
+    if not args.labels and not args.labels_file:
+        expression = optional_str(section.get("expression"))
+        if expression:
+            args.labels = [expression]
+    args.out = args.out if args.out is not None else optional_str(section.get("out"))
+    args.defaults = args.defaults if args.defaults is not None else str(section.get("defaults", DEFAULT_DEFAULTS_PROFILE))
+    args.allocator = args.allocator if args.allocator is not None else optional_str(section.get("allocator"))
+    args.advice = args.advice if args.advice is not None else optional_str(section.get("advice"))
+    args.prefault = args.prefault if args.prefault is not None else optional_int(section.get("prefault"))
+    args.warmup_iters = args.warmup_iters if args.warmup_iters is not None else optional_int(section.get("warmup_iters"))
+    args.iters = args.iters if args.iters is not None else optional_int(section.get("iters"))
+    args.rounds = args.rounds if args.rounds is not None else optional_int(section.get("rounds"))
+    args.arena_gap_bytes = args.arena_gap_bytes if args.arena_gap_bytes is not None else optional_int(section.get("arena_gap_bytes"))
+    args.arena_hint = args.arena_hint if args.arena_hint is not None else optional_int(section.get("arena_hint"))
+    args.dump_json = args.dump_json if args.dump_json is not None else optional_str(section.get("dump_json"))
+    args.result_csv = args.result_csv if args.result_csv is not None else optional_str(section.get("result_csv"))
+    args.result_json = args.result_json if args.result_json is not None else optional_str(section.get("result_json"))
+    args.raw_output = args.raw_output if args.raw_output is not None else optional_str(section.get("raw_output"))
+    if args.no_run is None:
+        args.no_run = not bool(section.get("run_after_generate", DEFAULT_RUN_AFTER_GENERATE))
+    return args
 
 
 def read_expression(args):
@@ -112,47 +144,6 @@ def normalize_expression(text):
     if not compact:
         raise ValueError("label expression became empty after removing whitespace")
     return compact
-
-
-def flatten_cases():
-    return list(MODULE_LIBRARY_SUITE["cases"])
-
-
-def build_case_index():
-    index = {}
-    for case in flatten_cases():
-        for label in {case["label"], case_label(case)}:
-            index.setdefault(label, []).append(case)
-    return index
-
-
-def choose_case(label, matches):
-    if len(matches) == 1:
-        return deepcopy(matches[0])
-
-    itlb_zero_run = [
-        case
-        for case in matches
-        if case["module"] == "itlb" and int(case["params"].get("direct_run_len", 0) or 0) == 0
-    ]
-    if len(itlb_zero_run) == 1:
-        return deepcopy(itlb_zero_run[0])
-
-    raw_labels = ", ".join(sorted(case["label"] for case in matches))
-    raise ValueError(f"ambiguous label {label!r}; candidates: {raw_labels}")
-
-
-def resolve_cases(expression, case_index):
-    labels = [item for item in expression.split("+") if item]
-    if not labels:
-        raise ValueError("no labels found in expression")
-
-    missing = [label for label in labels if label not in case_index]
-    if missing:
-        raise KeyError(
-            "unknown case label(s): " + ", ".join(missing)
-        )
-    return [choose_case(label, case_index[label]) for label in labels]
 
 
 def suite_defaults_from_name(name):
@@ -274,7 +265,7 @@ def run_generated_cfg(cfg, out_path, args, labels):
 
 
 def main():
-    args = parse_args()
+    args = apply_config_defaults(parse_args())
     raw_expression = read_expression(args)
     expression = normalize_expression(raw_expression)
     case_index = build_case_index()
@@ -290,7 +281,7 @@ def main():
     if dump_json_path:
         dump_json(dump_json_path, cfg, labels)
 
-    should_run = DEFAULT_RUN_AFTER_GENERATE and not args.no_run
+    should_run = not args.no_run
     if should_run:
         run_generated_cfg(cfg, out_path, args, labels)
 

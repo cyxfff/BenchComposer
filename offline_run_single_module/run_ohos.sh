@@ -1,14 +1,27 @@
 #!/bin/sh
 set -eu
 
-WORKDIR="${WORKDIR:-/data/local/tmp/synthesis_hiperf}"
+# Offline multi-binary OHOS/hiperf runner.
+# Directory layout:
+#   run.sh
+#   manifest.tsv
+#   bin/<case_id>
+#   logs/<case_id>.log
+#   tmp/
+
+WORKDIR="${WORKDIR:-/data/local/tmp/offline_run_single_module}"
 MANIFEST="${MANIFEST:-${WORKDIR}/manifest.tsv}"
 LOGDIR="${LOGDIR:-${WORKDIR}/logs}"
 TMPDIR="${TMPDIR:-${WORKDIR}/tmp}"
 
-DEFAULT_ITERS="${ITERS:-1000}"
-DEFAULT_ROUNDS="${ROUNDS:-1}"
-DEFAULT_CPU_MASK="${CPU_MASK:-}"
+if [ -f "${WORKDIR}/run.env" ]; then
+    . "${WORKDIR}/run.env"
+fi
+
+ITERS="${ITERS:-1000}"
+ROUNDS="${ROUNDS:-1}"
+CPU_MASK="${CPU_MASK:-}"
+SKIP_EXISTING="${SKIP_EXISTING:-1}"
 
 DEFAULT_EVENT_GROUPS="
 raw-cpu-cycles:u,raw-instruction-retired:u,raw-br-mis-pred:u,raw-br-retired:u
@@ -39,26 +52,23 @@ abs_path() {
 
 start_target() {
     bin="$1"
-    iters="$2"
-    cpu_mask="$3"
-    target_log="$4"
+    target_log="$2"
 
     : > "${target_log}"
-
     chmod +x "${bin}"
 
-    if [ -n "${cpu_mask}" ] && command -v taskset >/dev/null 2>&1; then
+    if [ -n "${CPU_MASK}" ] && command -v taskset >/dev/null 2>&1; then
         (
             cd "${WORKDIR}"
-            exec taskset "${cpu_mask}" "${bin}" "${iters}" > "${target_log}" 2>&1
+            exec taskset "${CPU_MASK}" "${bin}" "${ITERS}" > "${target_log}" 2>&1
         ) &
     else
-        if [ -n "${cpu_mask}" ]; then
+        if [ -n "${CPU_MASK}" ]; then
             echo "[WARN] taskset not found, running without CPU affinity" >> "${target_log}"
         fi
         (
             cd "${WORKDIR}"
-            exec "${bin}" "${iters}" > "${target_log}" 2>&1
+            exec "${bin}" "${ITERS}" > "${target_log}" 2>&1
         ) &
     fi
 
@@ -73,7 +83,7 @@ wait_ready() {
     while [ "${timeout}" -gt 0 ]; do
         if ! kill -0 "${pid}" 2>/dev/null; then
             echo "[ERROR] benchmark exited before ready"
-            cat "${target_log}"
+            cat "${target_log}" 2>/dev/null || true
             return 1
         fi
 
@@ -110,35 +120,34 @@ start_hiperf() {
     PERF_PID=$!
 }
 
-run_once() {
+run_group() {
     case_id="$1"
     bin="$2"
-    iters="$3"
-    cpu_mask="$4"
-    events="$5"
-    round="$6"
-    group_id="$7"
-    case_log="$8"
+    case_log="$3"
+    round="$4"
+    group_id="$5"
+    events="$6"
 
-    [ -z "${events}" ] && return 0
+    target_log="${TMPDIR}/${case_id}.r${round}.g${group_id}.target.log"
+    perf_log="${TMPDIR}/${case_id}.r${round}.g${group_id}.perf.log"
 
-    target_log="${TMPDIR}/${case_id}.round${round}.group${group_id}.target.log"
-    perf_log="${TMPDIR}/${case_id}.round${round}.group${group_id}.perf.log"
+    {
+        echo "===== perf group ====="
+        echo "case_id=${case_id}"
+        echo "round=${round}"
+        echo "group_id=${group_id}"
+        echo "events=${events}"
+        echo "iters=${ITERS}"
+        echo "cpu_mask=${CPU_MASK:-<none>}"
+        echo "bin=${bin}"
+    } >> "${case_log}"
 
-    echo "===== perf group =====" >> "${case_log}"
-    echo "case_id=${case_id}" >> "${case_log}"
-    echo "round=${round}" >> "${case_log}"
-    echo "group_id=${group_id}" >> "${case_log}"
-    echo "events=${events}" >> "${case_log}"
-    echo "iters=${iters}" >> "${case_log}"
-    echo "cpu_mask=${cpu_mask:-<none>}" >> "${case_log}"
-    echo "bin=${bin}" >> "${case_log}"
-
-    start_target "${bin}" "${iters}" "${cpu_mask}" "${target_log}"
+    start_target "${bin}" "${target_log}"
 
     if ! wait_ready "${LAUNCH_PID}" "${target_log}" >> "${case_log}" 2>&1; then
         cat "${target_log}" >> "${case_log}" 2>/dev/null || true
         echo "===== group failed before ready =====" >> "${case_log}"
+        echo >> "${case_log}"
         return 1
     fi
 
@@ -148,11 +157,14 @@ run_once() {
     start_hiperf "${events}" "${pid}" "${perf_log}"
 
     sleep 0.5
+
     if ! kill -0 "${PERF_PID}" 2>/dev/null; then
         echo "[ERROR] hiperf exited immediately" >> "${case_log}"
         cat "${perf_log}" >> "${case_log}" 2>/dev/null || true
         kill -TERM "${pid}" 2>/dev/null || true
         wait "${pid}" 2>/dev/null || true
+        echo "===== group failed: hiperf exited early =====" >> "${case_log}"
+        echo >> "${case_log}"
         return 1
     fi
 
@@ -173,24 +185,20 @@ run_once() {
 run_case() {
     case_id="$1"
     bin_path="$2"
-    iters="$3"
-    rounds="$4"
-    cpu_mask="$5"
-
-    [ -z "${iters}" ] && iters="${DEFAULT_ITERS}"
-    [ -z "${rounds}" ] && rounds="${DEFAULT_ROUNDS}"
-    [ -z "${cpu_mask}" ] && cpu_mask="${DEFAULT_CPU_MASK}"
+    log_path="$3"
 
     bin="$(abs_path "${bin_path}")"
-    case_log="${LOGDIR}/${case_id}.log"
+    case_log="$(abs_path "${log_path}")"
 
-    if [ ! -x "${bin}" ]; then
-        echo "[ERROR] binary not executable or missing: ${bin}"
+    if [ ! -f "${bin}" ]; then
+        echo "[ERROR] missing binary for ${case_id}: ${bin}"
         return 1
     fi
 
-    if [ -s "${case_log}" ]; then
-        echo "[SKIP] ${case_id} -> ${case_log} exists"
+    mkdir -p "$(dirname "${case_log}")"
+
+    if [ "${SKIP_EXISTING}" = "1" ] && [ -s "${case_log}" ]; then
+        echo "[SKIP] ${case_id} -> ${case_log}"
         return 0
     fi
 
@@ -200,24 +208,25 @@ run_case() {
         echo "===== case start ====="
         echo "case_id=${case_id}"
         echo "bin=${bin}"
-        echo "iters=${iters}"
-        echo "rounds=${rounds}"
-        echo "cpu_mask=${cpu_mask:-<none>}"
+        echo "iters=${ITERS}"
+        echo "rounds=${ROUNDS}"
+        echo "cpu_mask=${CPU_MASK:-<none>}"
         echo "start_time=$(date '+%F %T')"
         echo
     } > "${case_log}"
 
     round=1
-    while [ "${round}" -le "${rounds}" ]; do
-        echo "===== round ${round}/${rounds} =====" >> "${case_log}"
+    while [ "${round}" -le "${ROUNDS}" ]; do
+        echo "===== round ${round}/${ROUNDS} =====" >> "${case_log}"
 
         group_id=0
         while IFS= read -r events; do
             [ -z "${events}" ] && continue
             group_id=$((group_id + 1))
 
-            if ! run_once "${case_id}" "${bin}" "${iters}" "${cpu_mask}" "${events}" "${round}" "${group_id}" "${case_log}"; then
+            if ! run_group "${case_id}" "${bin}" "${case_log}" "${round}" "${group_id}" "${events}"; then
                 echo "[ERROR] case=${case_id} round=${round} group=${group_id}" >> "${case_log}"
+                echo >> "${case_log}"
             fi
         done <<EOF
 ${EVENT_GROUPS}
@@ -234,10 +243,22 @@ EOF
     echo "[DONE] ${case_id}"
 }
 
-while IFS='|' read -r case_id bin_path iters rounds cpu_mask; do
+# New manifest format:
+#   case_id<TAB>bin<TAB>log
+while read -r case_id bin_path log_path extra; do
     case "${case_id}" in
         ""|\#*) continue ;;
+        "case_id") continue ;;
     esac
 
-    run_case "${case_id}" "${bin_path}" "${iters}" "${rounds}" "${cpu_mask}"
+    if [ -z "${bin_path:-}" ]; then
+        echo "[WARN] malformed manifest line, missing bin: ${case_id}"
+        continue
+    fi
+
+    if [ -z "${log_path:-}" ]; then
+        log_path="logs/${case_id}.log"
+    fi
+
+    run_case "${case_id}" "${bin_path}" "${log_path}"
 done < "${MANIFEST}"

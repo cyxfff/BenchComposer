@@ -163,7 +163,7 @@
 
 ## C. 生成管线改造
 
-### C1. 改造 `pipeline.py`
+### C1. 改造 `generator/pipeline.py`
 
 - [ ] 支持从 canonical mixed 配置生成不同 instruction family
 - [ ] 将当前 `mixed_region_loop` 的生成逻辑隔离成独立 family builder
@@ -171,7 +171,7 @@
 - [ ] 明确 code/data init 流程是否因 family 不同而变化
 - [ ] 明确 memory layout 输出中如何标记不同 family
 
-### C2. 改造 `experiments/experiment_config.py`
+### C2. 改造 `suites/definitions.py`
 
 - [ ] 使用 canonical mixed 配置定义 case
 - [ ] 不再让 case 只靠 `size + ldr_count + pages + nodes` 描述一切
@@ -179,7 +179,7 @@
 - [ ] 明确哪些 case group 用于单模块库
 - [ ] 明确哪些 case group 用于组合库
 
-### C3. 改造 `experiments/runner.py`
+### C3. 改造 `suites/runner.py`
 
 - [ ] 让 runner 理解新的 mixed case 结构
 - [ ] 让 single/combo 运行逻辑不依赖旧字段

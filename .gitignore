@@ -2,3 +2,13 @@ __pycache__/
 *.pyc
 build/
 .DS_Store
+fit/cpp/bin/
+offline_run_single_module/bin/
+offline_run_single_module/src/
+offline_run_single_module/tmp/
+offline_run_single_module/logs/
+offline_run_single_module/case_index.json
+offline_run_single_module/result.json
+offline_run_single_module/run.env
+offline_run_single_module/run.nohup.log
+offline_run_single_module/run.sh
