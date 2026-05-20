@@ -54,7 +54,7 @@ def load_validation_row(path):
 def main():
     args = parse_args()
     best_record, solver_config = load_best_record(args.best_json)
-    validation_row = load_validation_row(args.validation_csv)
+    validation_row = load_validation_row(args.validation_csv) or best_record.get("validation")
     write_fit_report(
         path=args.output,
         best_record=best_record,

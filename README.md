@@ -202,6 +202,8 @@ offline_run_single_module/result.csv
   `prefilter_keep_per_module` 给每个模块保留少量代表，避免被全局 top-n 全挤掉；
   `continue_after_feasible_depths` 找到可行解后继续向下搜几层，不会一命中就立刻停；
   `integer_refine_steps` 对整数 repeat plan 做局部修正，通常会比简单四舍五入更稳。
+- `validation_config`
+  控制 best plan 的真机回放校验；`run_on_best=true` 时，solver 在写出 `best.json` 后会自动生成组合程序、实跑一次，并把结果并回 `best.json` / markdown report。
 
 当前求解器内部做的是：
 
@@ -216,42 +218,22 @@ offline_run_single_module/result.csv
 
 ### 3. 跑拟合
 
-现在默认走 `C++` 原生求解后端，`Python` 负责配置解析、候选预筛、统一评分、整数 repeat 修正和报告输出：
+现在拟合只保留 `Python` 一套实现，统一负责配置解析、候选预筛、beam search、NNLS、整数 repeat 修正和报告输出：
 
 ```bash
 python3 fit/solvers/raw_count_sparse_solver.py
 ```
 
-脚本会自动执行：
-
-```bash
-make -C fit/cpp
-```
-
-然后调用：
-
-```text
-fit/cpp/bin/raw_count_solver
-```
-
-如果你只是想调策略、排查实现细节，或者想和原生后端做对照，可以切回 Python 参考实现：
-
-```bash
-python3 fit/solvers/raw_count_sparse_solver.py --use-python
-```
-
 当前推荐的分工是：
 
-1. `fit/cpp/`
-   原生搜索内核，负责 beam search 和连续系数组合搜索；
-2. `fit/solvers/raw_count_sparse_solver.py`
-   负责 target 解析、候选预筛、主指标/次指标策略、整数化修正、结果导出；
-3. `fit/reporting/`
+1. `fit/solvers/raw_count_sparse_solver.py`
+   负责 target 解析、候选预筛、beam search、连续系数组合搜索、整数化修正、结果导出；
+2. `fit/reporting/`
    负责 markdown 报告生成；
-4. `fit/validation/`
+3. `fit/validation/`
    负责把最佳组合重新生成为真实 benchmark 并回跑校验。
 
-旧的 `fit/solvers/sparse_solver.c` 历史方案和对应 CLI 入口已经去掉，不再维护 `--use-c`、`--use-milp` 这些旧参数。
+旧的 `fit/cpp/` 原生后端和更早的 `fit/solvers/sparse_solver.c` 历史方案都已经去掉，不再维护 `--use-python`、`--use-c`、`--use-milp` 这些旧参数。
 
 输出文件默认写到 `output/`：
 

@@ -62,7 +62,7 @@ BASE_CONFIG_TEMPLATE = {
         "opt_level": 0,
     },
     "run": {
-        "iters": 10,
+        "iters": 1,
         "warmup_iters": 1,
         "rounds": 1,
         "cpu_core": 0,
@@ -84,7 +84,7 @@ def _load_benchmark_defaults():
     return {
         "seed": int(section.get("seed", 1337)),
         "opt_level": int(section.get("opt_level", 0)),
-        "iters": max(1, int(section.get("iters", 10))),
+        "iters": max(1, int(section.get("iters", 1))),
         "warmup_iters": max(0, int(section.get("warmup_iters", 1))),
         "rounds": max(1, int(section.get("rounds", 1))),
         "cpu_core": int(section.get("cpu_core", 0)),

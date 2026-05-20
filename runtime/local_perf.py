@@ -71,6 +71,8 @@ def _run_group(events, cfg, bin_path, workdir, log_path, perf_log_path):
 
         perf_cmd = ["perf", "stat", "-e", events, "-p", str(target.pid)]
         with open(perf_log_path, "w", encoding="utf-8") as perf_log:
+            perf_log.write(f"events={events}\n")
+            perf_log.flush()
             perf_proc = subprocess.Popen(
                 perf_cmd,
                 stdout=perf_log,
@@ -85,11 +87,27 @@ def _run_group(events, cfg, bin_path, workdir, log_path, perf_log_path):
             raise RuntimeError("[ERROR] perf exited before benchmark start\n" + _read_text(perf_log_path))
 
         target.send_signal(signal.SIGUSR1)
-        perf_proc.wait()
         target.wait()
+        try:
+            perf_proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            perf_proc.terminate()
+            try:
+                perf_proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                perf_proc.kill()
+                perf_proc.wait()
 
         return _read_text(perf_log_path) + _read_text(log_path)
     finally:
+        perf_proc = locals().get("perf_proc")
+        if perf_proc is not None and perf_proc.poll() is None:
+            perf_proc.terminate()
+            try:
+                perf_proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                perf_proc.kill()
+                perf_proc.wait()
         if target.poll() is None:
             target.terminate()
             try:
@@ -111,14 +129,29 @@ def run_local_perf(local_workdir, local_bin, cfg, event_groups):
     bin_path = Path(local_bin).resolve()
     log_path = workdir / "icache_test_run.log"
     perf_log_path = workdir / "icache_test_perf.log"
+    log_path.write_text("", encoding="utf-8")
+    perf_log_path.write_text("", encoding="utf-8")
 
     output = []
     for round_id in range(1, int(cfg["rounds"]) + 1):
         output.append(f"===== round {round_id}/{cfg['rounds']} =====\n")
-        for events in _event_group_lines(event_groups):
+        group_lines = _event_group_lines(event_groups)
+        for group_index, events in enumerate(group_lines, start=1):
+            group_run_log_path = workdir / f"icache_test_run.group{group_index:02d}.log"
+            group_perf_log_path = workdir / f"icache_test_perf.group{group_index:02d}.log"
             output.append("===== perf group =====\n")
+            output.append(f"group_index={group_index}\n")
             output.append(f"iters={cfg['iters']}\n")
             output.append(f"cpu_core={cfg.get('cpu_core', 0)}\n")
-            output.append(_run_group(events, cfg, bin_path, workdir, log_path, perf_log_path))
+            group_output = _run_group(events, cfg, bin_path, workdir, group_run_log_path, group_perf_log_path)
+            log_path.write_text(log_path.read_text(encoding="utf-8", errors="replace") + _read_text(group_run_log_path), encoding="utf-8")
+            perf_log_path.write_text(
+                perf_log_path.read_text(encoding="utf-8", errors="replace")
+                + f"===== perf group {group_index:02d} =====\n"
+                + _read_text(group_perf_log_path)
+                + "\n",
+                encoding="utf-8",
+            )
+            output.append(group_output)
             output.append("\n")
     return "".join(output)

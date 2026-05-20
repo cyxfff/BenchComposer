@@ -97,6 +97,35 @@ def parse_perf_group_event_header(group_text):
     return []
 
 
+def parse_runner_runtime_metadata(output):
+    def first_int(key):
+        match = re.search(rf"^{re.escape(key)}=(\d+)\s*$", output, re.MULTILINE)
+        return int(match.group(1)) if match else None
+
+    def first_float(key):
+        match = re.search(rf"^{re.escape(key)}=([0-9]+(?:\.[0-9]+)?)\s*$", output, re.MULTILINE)
+        return float(match.group(1)) if match else None
+
+    def last_int(key):
+        matches = re.findall(rf"^{re.escape(key)}=(\d+)\s*$", output, re.MULTILINE)
+        return int(matches[-1]) if matches else None
+
+    def last_float(key):
+        matches = re.findall(rf"^{re.escape(key)}=([0-9]+(?:\.[0-9]+)?)\s*$", output, re.MULTILINE)
+        return float(matches[-1]) if matches else None
+
+    return {
+        "requested_iters": first_int("requested_iters"),
+        "selected_iters": first_int("selected_iters"),
+        "completed_iters": last_int("completed_iters"),
+        "bench_seconds": last_float("bench_seconds"),
+        "calibration_requested_iters": first_int("calibration_requested_iters"),
+        "calibration_completed_iters": first_int("calibration_completed_iters"),
+        "calibration_bench_seconds": first_float("calibration_bench_seconds"),
+        "target_bench_seconds": first_float("target_bench_seconds"),
+    }
+
+
 def normalize_metrics_to_ref_event(metrics, ref_value, ref_event):
     current_value = metrics.get(ref_event)
     if current_value in (None, 0) or ref_value in (None, 0):
@@ -408,10 +437,12 @@ def parse_runner_output_only(
     )
 
     derived = calc_derived(metrics)
+    runtime_meta = parse_runner_runtime_metadata(parsed_output)
 
     row = {}
     if cfg is not None:
         row.update(flatten_if_needed(cfg))
+    row.update(runtime_meta)
     row.update(metrics)
     row.update(derived)
 

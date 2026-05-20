@@ -10,10 +10,14 @@ if [ -f "${WORKDIR}/run.env" ]; then
     . "${WORKDIR}/run.env"
 fi
 
-ITERS="${ITERS:-1000}"
+ITERS="${ITERS:-1}"
 ROUNDS="${ROUNDS:-1}"
 CPU_CORES="${CPU_CORES:-${CPU_CORE:-0}}"
 SKIP_EXISTING="${SKIP_EXISTING:-1}"
+AUTO_SCALE_ITERS="${AUTO_SCALE_ITERS:-1}"
+TARGET_BENCH_SECONDS="${TARGET_BENCH_SECONDS:-0.8}"
+MIN_CASE_ITERS="${MIN_CASE_ITERS:-100}"
+MAX_CASE_ITERS="${MAX_CASE_ITERS:-100000}"
 
 DEFAULT_EVENT_GROUPS="
 cpu-cycles:u,instructions:u,br_retired:u,br_mis_pred:u,l1i_cache:u,l1i_cache_refill:u,l1i_tlb:u,l1i_tlb_refill:u,l2i_cache:u,l2i_cache_refill:u,l2i_tlb:u,l2i_tlb_refill:u
@@ -45,6 +49,7 @@ start_target() {
     bin="$1"
     target_log="$2"
     cpu_core="$3"
+    case_iters="$4"
 
     : > "${target_log}"
     chmod +x "${bin}"
@@ -52,13 +57,13 @@ start_target() {
     if command -v taskset >/dev/null 2>&1; then
         (
             cd "${WORKDIR}"
-            exec taskset -c "${cpu_core}" "${bin}" "${ITERS}" > "${target_log}" 2>&1
+            exec taskset -c "${cpu_core}" "${bin}" "${case_iters}" > "${target_log}" 2>&1
         ) &
     else
         echo "[WARN] taskset not found, running without CPU affinity" >> "${target_log}"
         (
             cd "${WORKDIR}"
-            exec "${bin}" "${ITERS}" > "${target_log}" 2>&1
+            exec "${bin}" "${case_iters}" > "${target_log}" 2>&1
         ) &
     fi
 
@@ -90,6 +95,94 @@ wait_ready() {
     return 1
 }
 
+extract_last_kv() {
+    key="$1"
+    file="$2"
+    awk -F= -v target="${key}" '$1 == target { value=$2 } END { if (value != "") print value }' "${file}" 2>/dev/null
+}
+
+clamp_case_iters() {
+    case_iters="$1"
+    awk -v value="${case_iters}" -v min_iters="${MIN_CASE_ITERS}" '
+        BEGIN {
+            if (value < min_iters) value = min_iters;
+            printf "%.0f\n", value;
+        }
+    '
+}
+
+scale_case_iters() {
+    requested_iters="$1"
+    completed_iters="$2"
+    bench_seconds="$3"
+
+    awk -v requested="${requested_iters}" \
+        -v completed="${completed_iters}" \
+        -v elapsed="${bench_seconds}" \
+        -v target="${TARGET_BENCH_SECONDS}" \
+        -v min_iters="${MIN_CASE_ITERS}" \
+        -v max_iters="${MAX_CASE_ITERS}" '
+        BEGIN {
+            if (requested < 1) requested = 1;
+            if (completed < 1) completed = requested;
+            if (elapsed <= 0.000001) {
+                scaled = max_iters;
+            } else {
+                scaled = int((target / elapsed) * completed + 0.5);
+            }
+            if (scaled < min_iters) scaled = min_iters;
+            if (scaled > max_iters) scaled = max_iters;
+            print scaled;
+        }
+    '
+}
+
+calibrate_case_iters() {
+    case_id="$1"
+    bin="$2"
+    case_log="$3"
+    cpu_core="$4"
+    requested_iters="$5"
+
+    calibration_log="${TMPDIR}/${case_id}.calibration.target.log"
+
+    {
+        echo "===== calibration ====="
+        echo "requested_iters=${requested_iters}"
+        echo "target_bench_seconds=${TARGET_BENCH_SECONDS}"
+    } >> "${case_log}"
+
+    start_target "${bin}" "${calibration_log}" "${cpu_core}" "${requested_iters}"
+
+    if ! wait_ready "${BPID}" "${calibration_log}" >> "${case_log}" 2>&1; then
+        cat "${calibration_log}" >> "${case_log}" 2>/dev/null || true
+        echo "calibration_failed=1" >> "${case_log}"
+        echo "selected_iters=$(clamp_case_iters "${requested_iters}")" >> "${case_log}"
+        echo >> "${case_log}"
+        SELECTED_ITERS="$(clamp_case_iters "${requested_iters}")"
+        return 0
+    fi
+
+    kill -USR1 "${BPID}" 2>/dev/null || true
+    wait "${BPID}" 2>/dev/null || true
+    cat "${calibration_log}" >> "${case_log}" 2>/dev/null || true
+
+    completed_iters="$(extract_last_kv completed_iters "${calibration_log}")"
+    bench_seconds="$(extract_last_kv bench_seconds "${calibration_log}")"
+    [ -n "${completed_iters}" ] || completed_iters="${requested_iters}"
+    [ -n "${bench_seconds}" ] || bench_seconds="0"
+
+    SELECTED_ITERS="$(scale_case_iters "${requested_iters}" "${completed_iters}" "${bench_seconds}")"
+
+    {
+        echo "calibration_requested_iters=${requested_iters}"
+        echo "calibration_completed_iters=${completed_iters}"
+        echo "calibration_bench_seconds=${bench_seconds}"
+        echo "selected_iters=${SELECTED_ITERS}"
+        echo
+    } >> "${case_log}"
+}
+
 run_group() {
     case_id="$1"
     bin="$2"
@@ -98,6 +191,7 @@ run_group() {
     group_id="$5"
     events="$6"
     cpu_core="$7"
+    case_iters="$8"
 
     target_log="${TMPDIR}/${case_id}.r${round}.g${group_id}.target.log"
     perf_log="${TMPDIR}/${case_id}.r${round}.g${group_id}.perf.log"
@@ -108,14 +202,14 @@ run_group() {
         echo "round=${round}"
         echo "group_id=${group_id}"
         echo "events=${events}"
-        echo "iters=${ITERS}"
+        echo "requested_iters=${case_iters}"
         echo "cpu_core=${cpu_core}"
         echo "bin=${bin}"
     } >> "${case_log}"
 
     : > "${perf_log}"
 
-    start_target "${bin}" "${target_log}" "${cpu_core}"
+    start_target "${bin}" "${target_log}" "${cpu_core}" "${case_iters}"
 
     if ! wait_ready "${BPID}" "${target_log}" >> "${case_log}" 2>&1; then
         cat "${target_log}" >> "${case_log}" 2>/dev/null || true
@@ -161,9 +255,11 @@ run_case() {
     bin_path="$2"
     log_path="$3"
     cpu_core="$4"
+    requested_iters="$5"
 
     bin="$(abs_path "${bin_path}")"
     case_log="$(abs_path "${log_path}")"
+    requested_iters="$(clamp_case_iters "${requested_iters}")"
 
     if [ ! -f "${bin}" ]; then
         echo "[ERROR] missing binary for ${case_id}: ${bin}"
@@ -183,12 +279,20 @@ run_case() {
         echo "===== case start ====="
         echo "case_id=${case_id}"
         echo "bin=${bin}"
-        echo "iters=${ITERS}"
+        echo "requested_iters=${requested_iters}"
         echo "rounds=${ROUNDS}"
         echo "cpu_core=${cpu_core}"
         echo "start_time=$(date '+%F %T')"
         echo
     } > "${case_log}"
+
+    SELECTED_ITERS="${requested_iters}"
+    if [ "${AUTO_SCALE_ITERS}" = "1" ]; then
+        calibrate_case_iters "${case_id}" "${bin}" "${case_log}" "${cpu_core}" "${requested_iters}"
+    else
+        echo "selected_iters=${requested_iters}" >> "${case_log}"
+        echo >> "${case_log}"
+    fi
 
     round=1
     while [ "${round}" -le "${ROUNDS}" ]; do
@@ -199,7 +303,7 @@ run_case() {
             [ -z "${events}" ] && continue
             group_id=$((group_id + 1))
 
-            if ! run_group "${case_id}" "${bin}" "${case_log}" "${round}" "${group_id}" "${events}" "${cpu_core}"; then
+            if ! run_group "${case_id}" "${bin}" "${case_log}" "${round}" "${group_id}" "${events}" "${cpu_core}" "${SELECTED_ITERS}"; then
                 echo "[ERROR] case=${case_id} round=${round} group=${group_id}" >> "${case_log}"
                 echo >> "${case_log}"
             fi
@@ -222,7 +326,7 @@ run_manifest_worker() {
     worker_manifest="$1"
     cpu_core="$2"
 
-    while IFS="$(printf '\t')" read -r case_id bin_path log_path; do
+    while IFS="$(printf '\t')" read -r case_id bin_path log_path case_iters; do
         case "${case_id}" in
             ""|\#*) continue ;;
             "case_id") continue ;;
@@ -231,8 +335,11 @@ run_manifest_worker() {
         if [ -z "${log_path:-}" ]; then
             log_path="logs/${case_id}.log"
         fi
+        if [ -z "${case_iters:-}" ]; then
+            case_iters="${ITERS}"
+        fi
 
-        run_case "${case_id}" "${bin_path}" "${log_path}" "${cpu_core}"
+        run_case "${case_id}" "${bin_path}" "${log_path}" "${cpu_core}" "${case_iters}"
     done < "${worker_manifest}"
 }
 
@@ -254,7 +361,7 @@ for _core in "$@"; do
 done
 
 case_index=0
-while IFS="$(printf '\t')" read -r case_id bin_path log_path; do
+while IFS="$(printf '\t')" read -r case_id bin_path log_path case_iters; do
     case "${case_id}" in
         ""|\#*) continue ;;
         "case_id") continue ;;
@@ -263,9 +370,12 @@ while IFS="$(printf '\t')" read -r case_id bin_path log_path; do
     if [ -z "${log_path:-}" ]; then
         log_path="logs/${case_id}.log"
     fi
+    if [ -z "${case_iters:-}" ]; then
+        case_iters="${ITERS}"
+    fi
 
     worker_index=$((case_index % WORKER_COUNT))
-    printf '%s\t%s\t%s\n' "${case_id}" "${bin_path}" "${log_path}" >> "${SPLIT_DIR}/worker_${worker_index}.tsv"
+    printf '%s\t%s\t%s\t%s\n' "${case_id}" "${bin_path}" "${log_path}" "${case_iters}" >> "${SPLIT_DIR}/worker_${worker_index}.tsv"
     case_index=$((case_index + 1))
 done < "${MANIFEST}"
 

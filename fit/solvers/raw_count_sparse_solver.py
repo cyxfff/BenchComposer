@@ -5,7 +5,6 @@ import json
 import math
 import multiprocessing as mp
 import sys
-import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,7 +16,6 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from config import METRIC_KEYS
-from fit.core.candidate_export import export_candidates_csv
 from fit.core.candidate_pool import (
     MISS_RATE_SPECS,
     RAW_METRIC_SET,
@@ -28,6 +26,7 @@ from fit.core.candidate_pool import (
     format_metric_value,
     load_candidates,
     metric_display_order,
+    resolve_repeat_scaled_metric_set,
     normalized_metric_name_set,
     predictions_from_totals,
     relative_error,
@@ -35,6 +34,7 @@ from fit.core.candidate_pool import (
 )
 from fit.reporting.report_builder import write_fit_report
 from fit.settings.fit_config import FIT_CONFIG
+from fit.validation.validate_fitted_bench import validate_plan_record
 
 
 EPS = 1e-12
@@ -84,6 +84,9 @@ SEARCH_CONFIG = dict(FIT_CONFIG.get("search_config", {
     "prefilter_keep_per_module": 0,
     "continue_after_feasible_depths": 0,
     "integer_refine_steps": 0,
+    "integer_compress_steps": 64,
+    "integer_compress_box_slack": 1e-4,
+    "integer_compress_mean_slack": 1e-4,
     "log_path": "output/raw_count_sparse_solver.log",
     "result_json": "output/raw_count_sparse_solver_results.json",
     "best_result_json": "output/raw_count_sparse_solver_best.json",
@@ -101,8 +104,6 @@ def parse_args():
     parser.add_argument("--top-k", type=int, default=SEARCH_CONFIG["top_k"])
     parser.add_argument("--parallel-workers", type=int, default=SEARCH_CONFIG["parallel_workers"])
     parser.add_argument("--parallel-batch-size", type=int, default=SEARCH_CONFIG["parallel_batch_size"])
-    parser.add_argument("--use-python", action="store_true", help="Use the Python reference solver instead of the native C++ backend.")
-    parser.add_argument("--native-bin", default=None, help="Optional path to the native C++ solver binary.")
     parser.add_argument(
         "--stable-low-mpki-threshold",
         type=float,
@@ -233,6 +234,11 @@ def metric_target_mpki(metric, target_raw):
     return float(target_raw.get(metric, 0.0)) / instructions * 1000.0
 
 
+def metric_scales_with_repeat(metric, target_raw, config=None):
+    threshold = float((config or {}).get("count_scale_mpki_threshold", 0.5))
+    return metric == "instructions:u" or metric_target_mpki(metric, target_raw) >= threshold
+
+
 def resolve_metric_partition(target_raw, config=None):
     config = config or {}
     configured_primary = config.get("primary_metrics", "auto")
@@ -285,13 +291,19 @@ def single_candidate_seed_residual(candidate, normalized_target, denominators, m
     return residual + 0.25 * overshoot
 
 
-def prefilter_candidates(candidates, target_raw):
+def prefilter_candidates(candidates, target_raw, config=None):
     top_n = int(SEARCH_CONFIG.get("prefilter_top_candidates", 0) or 0)
     keep_per_module = int(SEARCH_CONFIG.get("prefilter_keep_per_module", 0) or 0)
     if top_n <= 0 or top_n >= len(candidates):
         return candidates
 
-    metrics = PRIMARY_RAW_METRICS or RAW_VECTOR_METRICS
+    metrics = [
+        metric
+        for metric in (PRIMARY_RAW_METRICS or RAW_VECTOR_METRICS)
+        if metric_scales_with_repeat(metric, target_raw, config=config or FIT_CONFIG)
+    ]
+    if "instructions:u" not in metrics:
+        metrics.insert(0, "instructions:u")
     normalized_target, denominators = _normalized_target_and_denominators(target_raw, metrics=metrics)
     scored = []
     for index, candidate in enumerate(candidates):
@@ -487,6 +499,67 @@ def refine_integer_repeats(subset, integer_repeats, target_raw, target_metric_vi
     return current, current_state
 
 
+def compress_integer_repeats(subset, integer_repeats, target_raw, target_metric_view, config=None):
+    max_steps = int(SEARCH_CONFIG.get("integer_compress_steps", 0) or 0)
+    if max_steps <= 0 or len(subset) <= 1 or len(integer_repeats) <= 1:
+        state = evaluate_integer_repeats(subset, integer_repeats, target_raw, target_metric_view, config=config)
+        return np.asarray(integer_repeats, dtype=int), state
+
+    box_slack = float(SEARCH_CONFIG.get("integer_compress_box_slack", 1e-4) or 0.0)
+    mean_slack = float(SEARCH_CONFIG.get("integer_compress_mean_slack", 1e-4) or 0.0)
+
+    current = np.maximum(np.asarray(integer_repeats, dtype=int), 0)
+    current_state = evaluate_integer_repeats(subset, current, target_raw, target_metric_view, config=config)
+
+    for _ in range(max_steps):
+        best_repeats = None
+        best_state = None
+        active_indices = [index for index, repeat in enumerate(current) if repeat > 0]
+        if len(active_indices) <= 1:
+            break
+
+        for src_index in active_indices:
+            for dst_index in active_indices:
+                if src_index == dst_index:
+                    continue
+                proposal = current.copy()
+                proposal[dst_index] += proposal[src_index]
+                proposal[src_index] = 0
+                proposal_state = evaluate_integer_repeats(
+                    subset,
+                    proposal,
+                    target_raw,
+                    target_metric_view,
+                    config=config,
+                )
+                if proposal_state["active_templates"] >= current_state["active_templates"]:
+                    continue
+                if proposal_state["max_box_violation"] > current_state["max_box_violation"] + box_slack:
+                    continue
+                if proposal_state["mean_rel_error"] > current_state["mean_rel_error"] + mean_slack:
+                    continue
+                candidate_key = (
+                    proposal_state["active_templates"],
+                    proposal_state["max_box_violation"],
+                    proposal_state["mean_rel_error"],
+                )
+                best_key = None if best_state is None else (
+                    best_state["active_templates"],
+                    best_state["max_box_violation"],
+                    best_state["mean_rel_error"],
+                )
+                if best_state is None or candidate_key < best_key:
+                    best_repeats = proposal
+                    best_state = proposal_state
+
+        if best_state is None:
+            break
+        current = best_repeats
+        current_state = best_state
+
+    return current, current_state
+
+
 def aggregate_metric_errors(raw_prediction, target_raw, metrics):
     if not metrics:
         return 0.0, 0.0
@@ -510,14 +583,19 @@ def aggregate_metric_errors(raw_prediction, target_raw, metrics):
 def evaluate_subset(candidates, indices, target_raw, target_metric_view, config=None):
     full_subset = [candidates[index] for index in indices]
     threshold = float((config or {}).get("count_scale_mpki_threshold", 0.5))
-    solve_metrics = PRIMARY_RAW_METRICS or list(RAW_VECTOR_METRICS)
+    solve_metrics = [
+        metric
+        for metric in (PRIMARY_RAW_METRICS or list(RAW_VECTOR_METRICS))
+        if metric_scales_with_repeat(metric, target_raw, config=config)
+    ]
+    if "instructions:u" not in solve_metrics:
+        solve_metrics.insert(0, "instructions:u")
 
     # Determine per-metric whether it's "large count" (MPKI >= threshold).
     # For NNLS: large-count columns are divided by 10000 (and target divided by 10000).
     # Small-count columns are used as-is.
     large_mask = np.array([
-        metric == "instructions:u" or
-        (target_raw[metric] / max(target_raw.get("instructions:u", 1e9), 1.0) * 1000.0) >= threshold
+        metric_scales_with_repeat(metric, target_raw, config=config)
         for metric in solve_metrics
     ], dtype=float)  # 1.0 = large, 0.0 = small
     scale = np.where(large_mask, 1.0 / 10000.0, 1.0)
@@ -564,6 +642,13 @@ def evaluate_subset(candidates, indices, target_raw, target_metric_view, config=
 
     integer_repeats = quantize_coefficients(coeffs)
     integer_repeats, integer_state = refine_integer_repeats(
+        subset,
+        integer_repeats,
+        target_raw,
+        target_metric_view,
+        config=config,
+    )
+    integer_repeats, integer_state = compress_integer_repeats(
         subset,
         integer_repeats,
         target_raw,
@@ -705,9 +790,15 @@ def evaluate_subsets_parallel(candidates, subset_list, target_raw, target, max_w
     return results
 
 
-def expand_scores(candidates, result, target_raw):
+def expand_scores(candidates, result, target_raw, config=None):
     scores = []
-    focus_metrics = PRIMARY_RAW_METRICS or RAW_VECTOR_METRICS
+    focus_metrics = [
+        metric
+        for metric in (PRIMARY_RAW_METRICS or RAW_VECTOR_METRICS)
+        if metric_scales_with_repeat(metric, target_raw, config=config or FIT_CONFIG)
+    ]
+    if "instructions:u" not in focus_metrics:
+        focus_metrics.insert(0, "instructions:u")
     deficits = {
         metric: max(0.0, target_raw[metric] - result.raw_prediction[metric]) / max(abs(target_raw[metric]), 1.0)
         for metric in focus_metrics
@@ -789,11 +880,15 @@ def derived_rows(result, target):
 
 def contribution_rows(result):
     rows = []
-    for candidate, coefficient, integer_repeat in zip(result.candidates, result.coefficients, result.integer_repeats):
+    for template_index, (candidate, coefficient, integer_repeat) in enumerate(
+        zip(result.candidates, result.coefficients, result.integer_repeats),
+        start=1,
+    ):
         if coefficient <= 0.0:
             continue
         rows.append(
             [
+                f"T{template_index}",
                 f"{candidate.module}:{candidate.case}",
                 f"{coefficient:.6f}",
                 str(int(integer_repeat)),
@@ -804,7 +899,88 @@ def contribution_rows(result):
     return rows
 
 
-def result_json_record(rank, result, target_raw, target):
+def format_contribution_value(value):
+    if value is None:
+        return "NA"
+    return f"{float(value):,.6f}"
+
+
+def integer_contribution_breakdown(result, config=None):
+    headers = ["metric", "sum"]
+    rows = []
+    active_templates = []
+    for template_index, (candidate, integer_repeat) in enumerate(
+        zip(result.candidates, result.integer_repeats),
+        start=1,
+    ):
+        if int(integer_repeat) <= 0:
+            continue
+        active_templates.append((template_index, candidate, int(integer_repeat)))
+        headers.append(f"T{template_index}")
+
+    for metric in RAW_VECTOR_METRICS:
+        contribution_values = []
+        total_value = 0.0
+        for _template_index, candidate, integer_repeat in active_templates:
+            contribution = (
+                effective_repeat_amount(candidate, metric, integer_repeat, config)
+                * candidate.unit_counts[metric]
+            )
+            contribution_values.append(contribution)
+            total_value += contribution
+        rows.append(
+            [
+                metric,
+                format_contribution_value(total_value),
+                *[format_contribution_value(value) for value in contribution_values],
+            ]
+        )
+    return headers, rows
+
+
+def integer_contribution_payload(result, config=None):
+    templates = []
+    rows = []
+    active_templates = []
+    for template_index, (candidate, integer_repeat) in enumerate(
+        zip(result.candidates, result.integer_repeats),
+        start=1,
+    ):
+        if int(integer_repeat) <= 0:
+            continue
+        active_templates.append((template_index, candidate, int(integer_repeat)))
+        templates.append(
+            {
+                "template": f"T{template_index}",
+                "module": candidate.module,
+                "case": candidate.case,
+                "repeat_count": int(integer_repeat),
+                "source_csv": Path(candidate.source_csv).name,
+                "source_row": candidate.source_row,
+            }
+        )
+
+    for metric in RAW_VECTOR_METRICS:
+        entry = {
+            "metric": metric,
+            "sum": 0.0,
+            "templates": {},
+        }
+        for template_index, candidate, integer_repeat in active_templates:
+            contribution = (
+                effective_repeat_amount(candidate, metric, integer_repeat, config)
+                * candidate.unit_counts[metric]
+            )
+            entry["templates"][f"T{template_index}"] = contribution
+            entry["sum"] += contribution
+        rows.append(entry)
+    return {
+        "templates": templates,
+        "rows": rows,
+    }
+
+
+def result_json_record(rank, result, target_raw, target, config=None):
     return {
         "rank": rank,
         "feasible": bool(result.feasible),
@@ -848,97 +1024,55 @@ def result_json_record(rank, result, target_raw, target):
         "integer_target_metric_prediction": result.integer_target_metrics_prediction,
         "integer_feasible": bool(result.integer_feasible),
         "integer_max_box_violation": float(result.integer_max_box_violation),
+        "integer_template_contributions": integer_contribution_payload(result, config=config or FIT_CONFIG),
         "target_metric_prediction": result.target_metrics_prediction,
         "target_metrics": target,
     }
 
 
-def build_native_solver_config(target_raw, config):
-    native_target = {
-        metric: float(target_raw[metric])
-        for metric in (PRIMARY_RAW_METRICS or RAW_VECTOR_METRICS)
-    }
-    return {
-        "outer_iters": config["outer_iters"],
-        "fit_total_instructions": config["fit_total_instructions"],
-        "count_scale_mpki_threshold": config["count_scale_mpki_threshold"],
-        "target": native_target,
-    }
-
-
-def run_native_solver(args, candidates, config, target_raw, target, result_json_path, best_json_path):
-    """Invoke the compiled native C++ solver and return (best_results, best)."""
-    import subprocess
-
-    cpp_root = Path(__file__).resolve().parents[1] / "cpp"
-    binary = Path(args.native_bin) if args.native_bin else cpp_root / "bin" / "raw_count_solver"
-    makefile = cpp_root / "Makefile"
-    candidate_lookup = {
-        (Path(c.source_csv).name, int(c.source_row)): index
-        for index, c in enumerate(candidates)
-    }
-
-    def _resolve_subset_indices(rec):
-        subset = []
-        for item in rec.get("coefficients", []):
-            key = (item.get("source_csv"), int(item.get("source_row", -1)))
-            index = candidate_lookup.get(key)
-            if index is None:
-                for fallback_index, candidate in enumerate(candidates):
-                    if candidate.module == item.get("module") and candidate.case == item.get("case"):
-                        index = fallback_index
-                        break
-            if index is not None:
-                subset.append(index)
-        return tuple(sorted(set(subset)))
-
-    with tempfile.TemporaryDirectory(prefix="fit_c_solver_", dir=str(PROJECT_ROOT / "output")) as temp_dir:
-        temp_dir_path = Path(temp_dir)
-        cfg_json = temp_dir_path / "native_solver_config.json"
-        csv_path = temp_dir_path / "native_solver_candidates.csv"
-        raw_result_json_path = temp_dir_path / "native_solver_results_raw.json"
-        raw_best_json_path = temp_dir_path / "native_solver_best_raw.json"
-        cfg_json.write_text(json.dumps(build_native_solver_config(target_raw, config), ensure_ascii=False, indent=2), encoding="utf-8")
-        export_candidates_csv(candidates, csv_path)
-
-        subprocess.run(["make", "-C", str(cpp_root)], check=True)
-        if not binary.exists():
-            raise FileNotFoundError(f"native solver binary not found after build: {binary}")
-
-        cmd = [
-            str(binary),
-            str(cfg_json),
-            str(csv_path),
-            str(raw_result_json_path),
-            str(raw_best_json_path),
-            "--max-templates", str(SEARCH_CONFIG["max_templates"]),
-            "--seed-beam", str(SEARCH_CONFIG["seed_beam"]),
-            "--beam-size", str(SEARCH_CONFIG["beam_size"]),
-            "--expand-per-state", str(SEARCH_CONFIG["expand_per_state"]),
-            "--max-nnls-iter", str(SEARCH_CONFIG["max_nnls_iter"]),
-            "--tolerance", str(SEARCH_CONFIG["tolerance"]),
-            "--top-k", str(SEARCH_CONFIG["top_k"]),
-            "--threads", str(SEARCH_CONFIG["parallel_workers"]),
-            "--continue-after-feasible-depths", str(SEARCH_CONFIG.get("continue_after_feasible_depths", 0)),
-        ]
-        print(f"[raw_count_sparse_solver] running native solver: {' '.join(cmd)}", file=sys.stderr)
-        subprocess.run(cmd, check=True)
-
-        with raw_result_json_path.open(encoding="utf-8") as handle:
-            payload = json.load(handle)
-
-    best_results = []
-    for record in payload.get("results", []):
-        subset_indices = _resolve_subset_indices(record)
-        if not subset_indices:
+def validation_table_rows(best_record, validation_summary):
+    rows = []
+    metrics = validation_summary.get("metrics", {})
+    for metric in metric_display_order(best_record.get("target_metrics", {})):
+        if metric not in metrics:
             continue
-        result = evaluate_subset(candidates, subset_indices, target_raw, target, config=config)
-        append_top(best_results, result, int(SEARCH_CONFIG["top_k"]))
-    best_results.sort(key=result_sort_key)
+        target_value = best_record["target_metrics"].get(metric)
+        predicted_value = best_record.get("integer_target_metric_prediction", {}).get(metric)
+        measured_value = metrics.get(metric)
+        rel = relative_error(target_value, measured_value)
+        rows.append(
+            [
+                metric,
+                format_metric_value(metric, target_value),
+                format_metric_value(metric, predicted_value),
+                format_metric_value(metric, measured_value),
+                "NA" if rel is None else f"{rel * 100.0:.2f}%",
+            ]
+        )
+    return rows
 
-    best_feasible = next((r for r in best_results if r.feasible), None)
-    best = best_feasible or (best_results[0] if best_results else None)
-    return best_results, best
+
+def maybe_validate_best_record(best_record):
+    validation_config = FIT_CONFIG.get("validation_config", {}) or {}
+    if not validation_config.get("run_on_best"):
+        return None
+
+    artifact_stem = validation_config.get("artifact_stem", "fitted_validate")
+    csv_path = validation_config.get("validation_csv", "output/fitted_bench_validation.csv")
+    try:
+        validation = validate_plan_record(
+            best_record,
+            csv_out=PROJECT_ROOT / csv_path,
+            artifact_stem=artifact_stem,
+        )
+    except Exception as exc:
+        return {
+            "status": "error",
+            "artifact_stem": artifact_stem,
+            "csv_path": str(PROJECT_ROOT / csv_path),
+            "error": str(exc),
+        }
+    return validation["summary"]
 
 
 def main():
@@ -972,7 +1106,7 @@ def main():
     RAW_VECTOR_METRICS = list(target_raw.keys())
     PRIMARY_RAW_METRICS, SECONDARY_RAW_METRICS = resolve_metric_partition(target_raw, config=config)
     all_candidates = load_candidates(config)
-    candidates = prefilter_candidates(all_candidates, target_raw)
+    candidates = prefilter_candidates(all_candidates, target_raw, config=config)
     candidate_pool_size_before_prefilter = len(all_candidates)
 
     log_path = PROJECT_ROOT / SEARCH_CONFIG["log_path"]
@@ -980,32 +1114,72 @@ def main():
     best_json_path = PROJECT_ROOT / SEARCH_CONFIG["best_result_json"]
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
-    if not args.use_python:
-        _init_worker(candidates, target_raw, target, config)
-        best_results, best = run_native_solver(args, candidates, config, target_raw, target, result_json_path, best_json_path)
-    else:
+    executor = None
+    try:
+        if int(SEARCH_CONFIG["parallel_workers"]) > 1:
+            executor_kwargs = {
+                "max_workers": int(SEARCH_CONFIG["parallel_workers"]),
+                "initializer": _init_worker,
+                "initargs": (candidates, target_raw, target, config),
+            }
+            if "fork" in mp.get_all_start_methods():
+                executor_kwargs["mp_context"] = mp.get_context("fork")
+            executor = ProcessPoolExecutor(**executor_kwargs)
+    except Exception as exc:
+        print(
+            f"[raw_count_sparse_solver] failed to create persistent process pool, using serial: {exc}",
+            file=sys.stderr,
+        )
         executor = None
-        try:
-            if int(SEARCH_CONFIG["parallel_workers"]) > 1:
-                executor_kwargs = {
-                    "max_workers": int(SEARCH_CONFIG["parallel_workers"]),
-                    "initializer": _init_worker,
-                    "initargs": (candidates, target_raw, target, config),
-                }
-                if "fork" in mp.get_all_start_methods():
-                    executor_kwargs["mp_context"] = mp.get_context("fork")
-                executor = ProcessPoolExecutor(**executor_kwargs)
-        except Exception as exc:
+
+    try:
+        print(
+            f"[raw_count_sparse_solver.py] evaluating seed candidates: {len(candidates)}",
+            file=sys.stderr,
+        )
+        seed_scores = evaluate_subsets_parallel(
+            candidates,
+            [(index,) for index in range(len(candidates))],
+            target_raw,
+            target,
+            SEARCH_CONFIG["parallel_workers"],
+            SEARCH_CONFIG["parallel_batch_size"],
+            executor=executor,
+            config=config,
+        )
+        seed_scores.sort(key=result_sort_key)
+        beam = seed_scores[: int(SEARCH_CONFIG["seed_beam"])]
+        best_results = beam[: int(SEARCH_CONFIG["top_k"])]
+        print(
+            f"[raw_count_sparse_solver.py] seed complete: beam={len(beam)} top_k={len(best_results)}",
+            file=sys.stderr,
+        )
+
+        seen = {subset_signature(result.indices) for result in beam}
+        best_feasible = next((result for result in beam if result.feasible), None)
+        feasible_depth = 1 if best_feasible is not None else None
+        extra_depth_budget = int(SEARCH_CONFIG.get("continue_after_feasible_depths", 0) or 0)
+
+        for depth in range(2, int(SEARCH_CONFIG["max_templates"]) + 1):
+            next_seen = set()
+            subset_list = []
+            for state in beam:
+                ranked_indices = expand_scores(candidates, state, target_raw, config=config)
+                for candidate_index in ranked_indices[: int(SEARCH_CONFIG["expand_per_state"])]:
+                    new_indices = subset_signature(state.indices + (candidate_index,))
+                    if new_indices in seen or new_indices in next_seen:
+                        continue
+                    next_seen.add(new_indices)
+                    subset_list.append(new_indices)
+
             print(
-                f"[raw_count_sparse_solver] failed to create persistent process pool, using serial: {exc}",
+                f"[raw_count_sparse_solver.py] depth={depth} expand={len(subset_list)}",
                 file=sys.stderr,
             )
-            executor = None
 
-        try:
-            seed_scores = evaluate_subsets_parallel(
+            batch_results = evaluate_subsets_parallel(
                 candidates,
-                [(index,) for index in range(len(candidates))],
+                subset_list,
                 target_raw,
                 target,
                 SEARCH_CONFIG["parallel_workers"],
@@ -1013,59 +1187,40 @@ def main():
                 executor=executor,
                 config=config,
             )
-            seed_scores.sort(key=result_sort_key)
-            beam = seed_scores[: int(SEARCH_CONFIG["seed_beam"])]
-            best_results = beam[: int(SEARCH_CONFIG["top_k"])]
 
-            seen = {subset_signature(result.indices) for result in beam}
-            best_feasible = next((result for result in beam if result.feasible), None)
-            feasible_depth = 1 if best_feasible is not None else None
-            extra_depth_budget = int(SEARCH_CONFIG.get("continue_after_feasible_depths", 0) or 0)
-
-            for depth in range(2, int(SEARCH_CONFIG["max_templates"]) + 1):
-                next_seen = set()
-                subset_list = []
-                for state in beam:
-                    ranked_indices = expand_scores(candidates, state, target_raw)
-                    for candidate_index in ranked_indices[: int(SEARCH_CONFIG["expand_per_state"])]:
-                        new_indices = subset_signature(state.indices + (candidate_index,))
-                        if new_indices in seen or new_indices in next_seen:
-                            continue
-                        next_seen.add(new_indices)
-                        subset_list.append(new_indices)
-
-                batch_results = evaluate_subsets_parallel(
-                    candidates,
-                    subset_list,
-                    target_raw,
-                    target,
-                    SEARCH_CONFIG["parallel_workers"],
-                    SEARCH_CONFIG["parallel_batch_size"],
-                    executor=executor,
-                    config=config,
+            next_beam = []
+            for result in batch_results:
+                append_top(next_beam, result, int(SEARCH_CONFIG["beam_size"]))
+                append_top(best_results, result, int(SEARCH_CONFIG["top_k"]))
+                if result.feasible:
+                    if best_feasible is None or result_sort_key(result) < result_sort_key(best_feasible):
+                        best_feasible = result
+            if not next_beam:
+                print(
+                    f"[raw_count_sparse_solver.py] depth={depth} produced no next beam; stop",
+                    file=sys.stderr,
                 )
+                break
+            beam = next_beam
+            seen.update(next_seen)
+            print(
+                f"[raw_count_sparse_solver.py] depth={depth} beam={len(beam)} top_k={len(best_results)} feasible={'yes' if best_feasible is not None else 'no'}",
+                file=sys.stderr,
+            )
+            if best_feasible is not None and feasible_depth is None:
+                feasible_depth = depth
+            if feasible_depth is not None and depth >= feasible_depth + extra_depth_budget:
+                print(
+                    f"[raw_count_sparse_solver.py] depth={depth} reached feasible continuation limit; stop",
+                    file=sys.stderr,
+                )
+                break
+    finally:
+        if executor is not None:
+            executor.shutdown(wait=True)
 
-                next_beam = []
-                for result in batch_results:
-                    append_top(next_beam, result, int(SEARCH_CONFIG["beam_size"]))
-                    append_top(best_results, result, int(SEARCH_CONFIG["top_k"]))
-                    if result.feasible:
-                        if best_feasible is None or result_sort_key(result) < result_sort_key(best_feasible):
-                            best_feasible = result
-                if not next_beam:
-                    break
-                beam = next_beam
-                seen.update(next_seen)
-                if best_feasible is not None and feasible_depth is None:
-                    feasible_depth = depth
-                if feasible_depth is not None and depth >= feasible_depth + extra_depth_budget:
-                    break
-        finally:
-            if executor is not None:
-                executor.shutdown(wait=True)
-
-        best_results.sort(key=result_sort_key)
-        best = best_feasible or best_results[0]
+    best_results.sort(key=result_sort_key)
+    best = best_feasible or best_results[0]
 
     with log_path.open("w", encoding="utf-8") as handle:
         handle.write("== Raw Count Sparse Solver ==\n")
@@ -1088,7 +1243,7 @@ def main():
             )
             handle.write(
                 render_table(
-                    ["module", "coefficient", "repeat_count", "unit_instructions", "source"],
+                    ["template", "module", "coefficient", "repeat_count", "unit_instructions", "source"],
                     contribution_rows(result),
                 )
             )
@@ -1127,8 +1282,17 @@ def main():
                 )
             )
             handle.write("\n")
+            contribution_headers, contribution_table = integer_contribution_breakdown(result, config=config)
+            handle.write("integer_template_contributions:\n")
+            handle.write(render_table(contribution_headers, contribution_table))
+            handle.write("\n")
             handle.write(render_table(["metric", "target", "pred", "delta", "rel_err"], derived_rows(result, target)))
             handle.write("\n\n")
+
+    best_record = result_json_record(1, best, target_raw, target, config=config)
+    validation_summary = maybe_validate_best_record(best_record)
+    if validation_summary:
+        best_record["validation"] = validation_summary
 
     payload = {
         "config": {
@@ -1139,16 +1303,34 @@ def main():
             "max_templates": SEARCH_CONFIG["max_templates"],
             "tolerance": SEARCH_CONFIG["tolerance"],
         },
-        "results": [result_json_record(rank, result, target_raw, target) for rank, result in enumerate(best_results, start=1)],
+        "results": [result_json_record(rank, result, target_raw, target, config=config) for rank, result in enumerate(best_results, start=1)],
     }
     result_json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    best_json_path.write_text(json.dumps({"best_result": result_json_record(1, best, target_raw, target), "config": payload["config"]}, ensure_ascii=False, indent=2), encoding="utf-8")
+    best_json_path.write_text(json.dumps({"best_result": best_record, "config": payload["config"]}, ensure_ascii=False, indent=2), encoding="utf-8")
     write_fit_report(
         path=result_json_path.with_name("raw_count_sparse_solver_report.md"),
-        best_record=result_json_record(1, best, target_raw, target),
+        best_record=best_record,
         solver_config=payload["config"],
         report_title="Raw Count Sparse Solver Report",
+        validation_row=validation_summary,
     )
+
+    if validation_summary:
+        with log_path.open("a", encoding="utf-8") as handle:
+            handle.write("== Validation ==\n")
+            handle.write(f"status={validation_summary.get('status', 'unknown')}\n")
+            handle.write(f"artifact_stem={validation_summary.get('artifact_stem', '')}\n")
+            handle.write(f"csv_path={validation_summary.get('csv_path', '')}\n")
+            if validation_summary.get("error"):
+                handle.write(f"error={validation_summary['error']}\n")
+            else:
+                handle.write(
+                    render_table(
+                        ["metric", "target", "integer_pred", "measured", "measured_rel_err"],
+                        validation_table_rows(best_record, validation_summary),
+                    )
+                )
+                handle.write("\n")
 
     print(f"raw count sparse solver log written to {log_path}")
     print(f"raw count sparse solver results written to {result_json_path}")

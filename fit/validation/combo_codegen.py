@@ -2,22 +2,85 @@
 
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from generator.constants import MIXED_REGION
+from generator.memory import build_attached_data_slot
 from modules.manager import SynthesisModuleManager
 
 
 MODULES = SynthesisModuleManager()
 FETCH_AMPLIFIER = getattr(MODULES, "fetch_amplifier", MODULES.cold_block_sequence)
+MODULE_KEY_BY_NAME = {
+    "hot_region_loop": "hot_l1",
+    "fetch_amplifier": "fetch",
+    "cold_block_sequence": "main",
+    "itlb": "itlb",
+}
+
+
+def instruction_units_for_instance(module: str, params: dict) -> int:
+    if module == "hot_region_loop":
+        return max(0, int(params.get("size", 0)) // 64)
+    if module == "itlb":
+        return max(0, int(params.get("funcs", 0))) * max(1, int(params.get("lines_per_page", 1)))
+    return max(0, int(params.get("blocks", 0)))
+
+
+def attached_slot_for_instance(module: str, params: dict, seed: int, region_reps: int):
+    module_key = MODULE_KEY_BY_NAME.get(module)
+    if not module_key:
+        return None
+
+    namespace = SimpleNamespace()
+    setattr(namespace, f"{module_key}_data_pool_nodes", int(params.get("data_pool_nodes", 0) or 0))
+    setattr(namespace, f"{module_key}_data_pages", int(params.get("data_pages", 0) or 0))
+    setattr(namespace, f"{module_key}_data_nodes_per_page", int(params.get("data_nodes_per_page", 8) or 8))
+    setattr(namespace, f"{module_key}_data_mode", str(params.get("data_mode", "linear")))
+    setattr(namespace, f"{module_key}_data_stride_nodes", int(params.get("data_stride_nodes", params.get("data_stride_lines", 1)) or 1))
+    setattr(namespace, f"{module_key}_data_stride_lines", int(params.get("data_stride_lines", params.get("data_stride_nodes", 1)) or 1))
+    setattr(namespace, f"{module_key}_data_stride_pages", int(params.get("data_stride_pages", 1) or 1))
+    setattr(namespace, f"{module_key}_fusion_ldr_per_unit", int(params.get("fusion_ldr_per_unit", 0) or 0))
+    return build_attached_data_slot(
+        module_key,
+        namespace,
+        seed,
+        instruction_units_for_instance(module, params),
+        region_reps,
+    )
+
+
+def emit_attached_offsets(symbol: str, offsets) -> str:
+    if not offsets:
+        return f"static const uint32_t {symbol}[1] = {{0u}};\n"
+    values = ", ".join(f"{int(offset)}u" for offset in offsets)
+    return f"static const uint32_t {symbol}[{len(offsets)}] = {{{values}}};\n"
 
 
 def emit_instance_loop(reps: int, body: str) -> str:
     return (
         f"        for (uint32_t rep = 0; rep < {reps}u && !g_abort; ++rep) {{\n"
         f"            {body}\n"
+        "        }\n"
+    )
+
+
+def emit_timed_instance_block(template_name: str, module: str, reps: int, body: str) -> str:
+    return (
+        "        {\n"
+        "            struct timespec inst_start;\n"
+        "            struct timespec inst_end;\n"
+        "            clock_gettime(CLOCK_MONOTONIC, &inst_start);\n"
+        f"{emit_instance_loop(reps, body)}"
+        "            clock_gettime(CLOCK_MONOTONIC, &inst_end);\n"
+        "            double inst_seconds = (double)(inst_end.tv_sec - inst_start.tv_sec) + "
+        "1e-9 * (double)(inst_end.tv_nsec - inst_start.tv_nsec);\n"
+        f'            printf("template_done template={template_name} module={module} reps=%u seconds=%.9f\\n", {reps}u, inst_seconds);\n'
+        "            fflush(stdout);\n"
         "        }\n"
     )
 
@@ -46,7 +109,23 @@ def generate_combo_source(instances, seed: int, default_iters: int = 10000) -> s
         params = dict(instance["params"])
         module = instance["module"]
         prefix = f"inst_{index}_{module}"
+        template_name = f"T{index + 1}"
         region_reps = max(1, int(params.get("region_reps", 1)))
+        attached_slot = attached_slot_for_instance(module, params, seed ^ (0x5BD1E995 * (index + 1)), region_reps)
+        attached_enabled = bool(attached_slot and attached_slot["pool_bytes"] > 0 and attached_slot["loads_per_call"] > 0)
+        if attached_enabled:
+            offsets_symbol = f"k_{prefix}_attached_offsets"
+            out.append(MIXED_REGION.emit_storage(prefix, str(attached_slot["pool_bytes"])))
+            out.append(emit_attached_offsets(offsets_symbol, attached_slot["offsets"]))
+            out.append(MIXED_REGION.emit_init_function(prefix, offsets_symbol, str(len(attached_slot["offsets"]))))
+            out.append(MIXED_REGION.emit_pointer_burst_function(prefix, int(attached_slot["loads_per_call"])))
+            init_lines.append(
+                f"    if (posix_memalign((void **)&g_{prefix}_pool, 4096u, {int(attached_slot['pool_bytes'])}u) != 0 || !g_{prefix}_pool) {{\n"
+                f'        fprintf(stderr, "allocate attached pool failed for {prefix}\\n");\n'
+                "        return 2;\n"
+                "    }\n"
+            )
+            init_lines.append(f"    init_{prefix}_pool();\n")
 
         if module == "hot_region_loop":
             name = f"{prefix}_blob"
@@ -56,9 +135,11 @@ def generate_combo_source(instances, seed: int, default_iters: int = 10000) -> s
             runner_name = f"run_{prefix}_once"
             out.append("__attribute__((used, noinline))\n")
             out.append(f"static void {runner_name}(void) {{\n")
+            if attached_enabled:
+                out.append(f"    {prefix}_burst();\n")
             out.append(f"    {name}();\n")
             out.append("}\n\n")
-            loop_bodies.append(emit_instance_loop(region_reps, f"{runner_name}();"))
+            loop_bodies.append(emit_timed_instance_block(template_name, module, region_reps, f"{runner_name}();"))
             continue
 
         if module == "fetch_amplifier":
@@ -103,6 +184,8 @@ def generate_combo_source(instances, seed: int, default_iters: int = 10000) -> s
             out.append("__attribute__((used, noinline))\n")
             out.append(f"static void {runner_name}(void) {{\n")
             if total_blocks > 0:
+                if attached_enabled:
+                    out.append(f"    {prefix}_burst();\n")
                 out.append(f"    ((bench_func_t){table_name}[0])();\n")
             out.append("}\n\n")
 
@@ -111,7 +194,7 @@ def generate_combo_source(instances, seed: int, default_iters: int = 10000) -> s
             if total_blocks == 0:
                 init_lines.append(f"    {table_name}[0] = NULL;\n")
 
-            loop_bodies.append(emit_instance_loop(region_reps, f"{runner_name}();"))
+            loop_bodies.append(emit_timed_instance_block(template_name, module, region_reps, f"{runner_name}();"))
             continue
 
         if module == "cold_block_sequence":
@@ -153,6 +236,8 @@ def generate_combo_source(instances, seed: int, default_iters: int = 10000) -> s
             out.append("__attribute__((used, noinline))\n")
             out.append(f"static void {runner_name}(void) {{\n")
             if total_blocks > 0:
+                if attached_enabled:
+                    out.append(f"    {prefix}_burst();\n")
                 out.append(f"    ((bench_func_t){table_name}[0])();\n")
             out.append("}\n\n")
 
@@ -161,7 +246,7 @@ def generate_combo_source(instances, seed: int, default_iters: int = 10000) -> s
             if total_blocks == 0:
                 init_lines.append(f"    {table_name}[0] = NULL;\n")
 
-            loop_bodies.append(emit_instance_loop(region_reps, f"{runner_name}();"))
+            loop_bodies.append(emit_timed_instance_block(template_name, module, region_reps, f"{runner_name}();"))
             continue
 
         if module == "itlb":
@@ -210,6 +295,8 @@ def generate_combo_source(instances, seed: int, default_iters: int = 10000) -> s
             out.append("__attribute__((used, noinline))\n")
             out.append(f"static void {runner_name}(void) {{\n")
             if funcs > 0:
+                if attached_enabled:
+                    out.append(f"    {prefix}_burst();\n")
                 out.append('    asm volatile("mov x9, xzr\\n\\t" "mov x10, xzr\\n\\t" ::: "x9", "x10", "cc", "memory");\n')
                 if mode == "chain":
                     if exec_order:
@@ -224,7 +311,7 @@ def generate_combo_source(instances, seed: int, default_iters: int = 10000) -> s
             if funcs == 0:
                 init_lines.append(f"    {table_name}[0] = NULL;\n")
 
-            loop_bodies.append(emit_instance_loop(region_reps, f"{runner_name}();"))
+            loop_bodies.append(emit_timed_instance_block(template_name, module, region_reps, f"{runner_name}();"))
             continue
 
         raise ValueError(f"unsupported combo module: {module}")

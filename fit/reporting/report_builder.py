@@ -15,16 +15,29 @@ def markdown_table(headers, rows):
     return "\n".join(lines)
 
 
+def format_contribution_value(value):
+    if value is None:
+        return "NA"
+    return f"{float(value):,.6f}"
+
+
 def build_validation_rows(target_metrics, predicted_metrics, validation_row):
     rows = []
     if not validation_row:
         return rows
+    inline_metrics = validation_row.get("metrics") if isinstance(validation_row, dict) else None
     for metric in metric_display_order(target_metrics):
-        if metric not in validation_row:
-            continue
         target_value = target_metrics.get(metric)
         predicted_value = predicted_metrics.get(metric)
-        measured_value = validation_row.get(metric)
+        measured_value = None
+        if isinstance(inline_metrics, dict):
+            measured_value = inline_metrics.get(metric)
+        if measured_value is None and isinstance(validation_row, dict):
+            measured_value = validation_row.get(metric)
+        if measured_value is None and isinstance(validation_row, dict):
+            measured_value = validation_row.get(f"exec::{metric}")
+        if measured_value is None:
+            continue
         rows.append(
             [
                 metric,
@@ -59,9 +72,10 @@ def build_fit_report(best_record, solver_config, report_title, validation_row=No
     lines.append("## Selected Templates")
     lines.append("")
     coeff_rows = []
-    for item in best_record.get("repeat_plan_integer", []):
+    for template_index, item in enumerate(best_record.get("repeat_plan_integer", []), start=1):
         coeff_rows.append(
             [
+                f"T{template_index}",
                 item.get("module", ""),
                 item.get("case", ""),
                 item.get("repeat_count", 0),
@@ -70,7 +84,7 @@ def build_fit_report(best_record, solver_config, report_title, validation_row=No
             ]
         )
     if coeff_rows:
-        lines.append(markdown_table(["module", "case", "repeat_count", "unit_instructions", "source"], coeff_rows))
+        lines.append(markdown_table(["template", "module", "case", "repeat_count", "unit_instructions", "source"], coeff_rows))
     else:
         lines.append("No positive repeat plan found.")
     lines.append("")
@@ -103,6 +117,27 @@ def build_fit_report(best_record, solver_config, report_title, validation_row=No
     )
     lines.append("")
 
+    contribution_payload = best_record.get("integer_template_contributions", {})
+    contribution_templates = contribution_payload.get("templates", [])
+    contribution_rows = contribution_payload.get("rows", [])
+    if contribution_templates and contribution_rows:
+        lines.append("## Integer Template Contributions")
+        lines.append("")
+        headers = ["metric", "sum"] + [item.get("template", "") for item in contribution_templates]
+        table_rows = []
+        for row in contribution_rows:
+            metric = row.get("metric", "")
+            template_values = row.get("templates", {})
+            table_rows.append(
+                [
+                    metric,
+                    format_contribution_value(row.get("sum")),
+                    *[format_contribution_value(template_values.get(item.get("template", ""))) for item in contribution_templates],
+                ]
+            )
+        lines.append(markdown_table(headers, table_rows))
+        lines.append("")
+
     target_metrics = best_record.get("target_metrics", {})
     predicted_metrics = best_record.get("integer_target_metric_prediction", {})
     if target_metrics:
@@ -122,9 +157,28 @@ def build_fit_report(best_record, solver_config, report_title, validation_row=No
                 ]
             )
         lines.append(markdown_table(["metric", "target", "integer_pred", "rel_err"], derived_rows))
-        lines.append("")
+    lines.append("")
 
     validation_rows = build_validation_rows(target_metrics, predicted_metrics, validation_row)
+    validation_status = validation_row.get("status") if isinstance(validation_row, dict) else None
+    validation_csv = validation_row.get("csv_path") if isinstance(validation_row, dict) else None
+    validation_artifact = validation_row.get("artifact_stem") if isinstance(validation_row, dict) else None
+    validation_repeat_multiplier = validation_row.get("repeat_multiplier") if isinstance(validation_row, dict) else None
+    validation_error = validation_row.get("error") if isinstance(validation_row, dict) else None
+    if validation_status or validation_error or validation_csv:
+        lines.append("## Validation Status")
+        lines.append("")
+        if validation_status:
+            lines.append(f"- status: {validation_status}")
+        if validation_artifact:
+            lines.append(f"- artifact_stem: {validation_artifact}")
+        if validation_repeat_multiplier is not None:
+            lines.append(f"- repeat_multiplier: {validation_repeat_multiplier}")
+        if validation_csv:
+            lines.append(f"- csv_path: {validation_csv}")
+        if validation_error:
+            lines.append(f"- error: {validation_error}")
+        lines.append("")
     if validation_rows:
         lines.append("## Validation Run")
         lines.append("")

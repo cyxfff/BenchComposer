@@ -53,6 +53,14 @@ NON_PARAM_COLUMNS = set(METRIC_KEYS) | set(DERIVED_KEYS) | {
     "order_tag",
     "module",
     "modules",
+    "requested_iters",
+    "selected_iters",
+    "completed_iters",
+    "bench_seconds",
+    "calibration_requested_iters",
+    "calibration_completed_iters",
+    "calibration_bench_seconds",
+    "target_bench_seconds",
     "params_json",
     "__source_csv",
     "__source_row",
@@ -91,6 +99,7 @@ class Candidate:
     unit_instructions: float
     unit_counts: dict
     per_instruction: dict
+    repeat_scaled: dict
 
 
 def parse_number(text):
@@ -194,6 +203,51 @@ def normalize_metric_prediction(metric, mixed_rates, total_instructions):
     raise KeyError(f"unsupported metric: {metric}")
 
 
+def derive_target_raw_counts_for_config(config):
+    target = ensure_target(config)
+    fit_total_instructions = float(config.get("fit_total_instructions", target.get("instructions:u", 1e9)))
+    counts = {"instructions:u": float(target.get("instructions:u", fit_total_instructions))}
+
+    for metric, value in target.items():
+        canonical = TARGET_KEY_ALIASES.get(metric, metric)
+        if canonical in RAW_METRIC_SET:
+            counts[canonical] = float(value)
+            continue
+        raw_key = mpki_metric_to_raw(canonical)
+        if raw_key in RAW_METRIC_SET and raw_key != "instructions:u":
+            counts[raw_key] = float(value) * counts["instructions:u"] / 1000.0
+
+    changed = True
+    while changed:
+        changed = False
+        for rate_metric, (numerator_key, denominator_key) in MISS_RATE_SPECS.items():
+            if rate_metric not in target:
+                continue
+            rate_value = float(target[rate_metric])
+            numerator = counts.get(numerator_key)
+            denominator = counts.get(denominator_key)
+            if numerator is None and denominator is not None:
+                counts[numerator_key] = denominator * rate_value
+                changed = True
+            elif denominator is None and numerator is not None and rate_value > EPS:
+                counts[denominator_key] = numerator / rate_value
+                changed = True
+
+    return counts
+
+
+def resolve_repeat_scaled_metric_set(config):
+    threshold = float(config.get("count_scale_mpki_threshold", 0.5))
+    target_counts = derive_target_raw_counts_for_config(config)
+    instructions = max(float(target_counts.get("instructions:u", config.get("fit_total_instructions", 1e9))), 1.0)
+    return {
+        metric
+        for metric in METRIC_KEYS
+        if metric == "instructions:u"
+        or ((float(target_counts.get(metric, 0.0)) / instructions) * 1000.0) >= threshold
+    }
+
+
 def is_blank_row(row):
     for key, value in row.items():
         if key.startswith("__"):
@@ -214,20 +268,42 @@ def module_name_from_row(row):
     return first.split(":", 1)[0].strip()
 
 
-def build_candidate(row, outer_iters):
+def row_run_iters(row, fallback_run_iters):
+    for key in ("completed_iters", "selected_iters", "requested_iters", "iters"):
+        value = parse_number(row.get(key))
+        if value is not None and value > EPS:
+            return float(value)
+    return float(fallback_run_iters)
+
+
+def build_candidate(row, outer_iters, fallback_run_iters, repeat_scaled_metrics):
     module = module_name_from_row(row)
     case = str(row.get("case", "")).strip()
     if not module or not case:
         return None
 
-    raw_counts = {}
+    observed_counts = {}
     for key in METRIC_KEYS:
         value = parse_number(row.get(key))
         if value is None:
             if key == "instructions:u":
                 return None
             value = 0.0
-        raw_counts[key] = value / outer_iters
+        observed_counts[key] = value
+
+    inst_raw = observed_counts["instructions:u"]
+    if inst_raw <= EPS:
+        return None
+
+    run_iters = row_run_iters(row, fallback_run_iters)
+    repeat_scaled = {}
+    raw_counts = {}
+    for key in METRIC_KEYS:
+        value = observed_counts[key]
+        scales_with_repeat = key in repeat_scaled_metrics
+        repeat_scaled[key] = scales_with_repeat
+        normalization = outer_iters * run_iters if scales_with_repeat else run_iters
+        raw_counts[key] = value / normalization
 
     unit_instructions = raw_counts["instructions:u"]
     if unit_instructions <= EPS:
@@ -235,7 +311,7 @@ def build_candidate(row, outer_iters):
 
     per_instruction = {}
     for key in METRIC_KEYS:
-        per_instruction[key] = 1.0 if key == "instructions:u" else raw_counts[key] / unit_instructions
+        per_instruction[key] = 1.0 if key == "instructions:u" else observed_counts[key] / inst_raw
 
     return Candidate(
         module=module,
@@ -246,18 +322,21 @@ def build_candidate(row, outer_iters):
         unit_instructions=unit_instructions,
         unit_counts=raw_counts,
         per_instruction=per_instruction,
+        repeat_scaled=repeat_scaled,
     )
 
 
 def load_candidates(config):
     csv_path = Path(config["candidate_csv"])
+    run_iters = float(config.get("candidate_run_iters", 1.0) or 1.0)
+    repeat_scaled_metrics = resolve_repeat_scaled_metric_set(config)
     candidates = []
     if not csv_path.exists():
         raise FileNotFoundError(f"missing candidate CSV: {csv_path}")
     for row in read_csv_rows(csv_path):
         if is_blank_row(row):
             continue
-        candidate = build_candidate(row, float(config["outer_iters"]))
+        candidate = build_candidate(row, float(config["outer_iters"]), run_iters, repeat_scaled_metrics)
         if candidate is not None:
             candidates.append(candidate)
 
@@ -267,12 +346,7 @@ def load_candidates(config):
 
 
 def effective_repeat_amount(candidate, metric, amount, config=None):
-    threshold = float((config or {}).get("count_scale_mpki_threshold", 0.5))
-    # MPKI = per_instruction * 1000; large count if MPKI >= threshold
-    mpki = candidate.per_instruction.get(metric, 0.0) * 1000.0
-    is_large = mpki >= threshold
-
-    if not is_large:
+    if not candidate.repeat_scaled.get(metric, True):
         # Small count: don't scale by reps
         return 1.0
 

@@ -17,7 +17,7 @@
 seed = 1337
 opt_level = 0
 warmup_iters = 1
-iters = 10
+iters = 1
 rounds = 1
 
 # 单 benchmark 默认本地绑定核和并发。
@@ -54,6 +54,13 @@ max_cases = -1
 # -1 表示使用 suites/definitions.py 或 config/config.py 中的默认值。
 iters = -1
 rounds = -1
+
+# 是否在目标机上先用 requested iters 做一次轻量标定，
+# 再为每个 case 选一个尽量接近 target_bench_seconds 的实际迭代数。
+auto_scale_iters = true
+target_bench_seconds = 0.8
+min_case_iters = 100
+max_case_iters = 100000
 
 # 本地 prepare 阶段的生成/编译并发数。
 # 这个影响本机生成 C 和编译 binary 的速度，不影响目标机上 benchmark 的绑定核。
@@ -143,3 +150,22 @@ iters = -1
 rounds = -1
 arena_gap_bytes = -1
 arena_hint = -1
+
+[gromacs]
+# GROMACS 单进程 perf 采集配置。
+gmx_bin = "/home/tchen/local/gromacs/bin/gmx_mpi"
+tpr = "/home/tchen/Gromacs/Files_tpr/3case/stmv_28M.tpr"
+workdir = "output/gromacs_collect"
+deffnm = "gromacs_stmv_28M_np1"
+log_path = "output/gromacs_collect/gromacs_stmv_28M_np1_collect.log"
+
+# 单进程、单线程。
+cpu_core = 0
+omp_threads = 1
+
+# 先跳过前面 60s，再采样 3s。
+skip_seconds = 60
+sample_seconds = 3
+
+# 额外 mdrun 参数。
+extra_args = ["-cpt", "-1", "-noappend"]

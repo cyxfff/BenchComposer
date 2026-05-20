@@ -2,6 +2,7 @@
 
 import csv
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -18,13 +19,48 @@ from suites.case_lookup import build_case_index, resolve_case_label
 
 
 VALIDATE_CONFIG = {
-    "artifact_stem": "fitted_validate",
-    "validation_csv": "fitted_bench_validation.csv",
+    "artifact_stem": FIT_CONFIG.get("validation_config", {}).get("artifact_stem", "fitted_validate"),
+    "validation_csv": FIT_CONFIG.get("validation_config", {}).get("validation_csv", "output/fitted_bench_validation.csv"),
+    "validation_log": FIT_CONFIG.get("validation_config", {}).get("validation_log", "output/fitted_bench_validation.log"),
+    "benchmark_iters": int(FIT_CONFIG.get("validation_config", {}).get("benchmark_iters", 1) or 1),
+    "repeat_multiplier": int(FIT_CONFIG.get("validation_config", {}).get("repeat_multiplier", 20) or 20),
     # Default to raw_count_sparse_solver best result; can be overridden via argv[1]
     "plan_json": FIT_CONFIG.get("search_config", {}).get(
         "best_result_json", "output/raw_count_sparse_solver_best.json"
     ),
 }
+
+LAYOUT_TAG_MAP = {
+    "lin": "linear",
+    "bitrev": "in_page_shuffle",
+    "shuffle": "full_shuffle",
+}
+DATA_MODE_TAG_MAP = {
+    "lin": "linear",
+    "nstr": "node_stride",
+    "pstr": "page_stride",
+    "rand": "random",
+    "lshuf": "line_shuffle",
+}
+ATTACHED_SUFFIX_RE = re.compile(
+    r"^_(?P<template>hot|cold|dtlb)_(?P<level>[0-9]+[kKmMgG]?)_"
+    r"(?P<mode>lin|nstr|pstr|rand|lshuf)"
+    r"_n(?P<pool_nodes>\d+)_p(?P<pages>\d+)_np(?P<nodes_per_page>\d+)_l(?P<ldr>\d+)"
+    r"(?:_sn(?P<stride_nodes>\d+))?(?:_sp(?P<stride_pages>\d+))?$"
+)
+HOT_LABEL_RE = re.compile(r"^hot_b(?P<blocks>\d+)_bp(?P<bp>\d+)_r(?P<region_reps>\d+)(?P<attached>_.+)?$")
+FETCH_LABEL_RE = re.compile(
+    r"^fetch_b(?P<blocks>\d+)_d(?P<direct_run_len>\d+)_bp(?P<branch_pairs>\d+)"
+    r"_s(?P<block_slots>\d+)_r(?P<region_reps>\d+)(?P<attached>_.+)?$"
+)
+COLD_LABEL_RE = re.compile(
+    r"^(?:main|cold)_b(?P<blocks>\d+)_d(?P<direct_run_len>\d+)_(?P<layout>lin|bitrev|shuffle)"
+    r"(?P<attached>_.+)?$"
+)
+ITLB_LABEL_RE = re.compile(
+    r"^itlb_f(?P<funcs>\d+)_l(?P<lines_per_page>\d+)(?:_d(?P<direct_run_len>\d+))?"
+    r"_r(?P<region_reps>\d+)(?P<attached>_.+)?$"
+)
 
 def load_plan(path):
     print(f"Loading plan from {path}...")
@@ -37,9 +73,98 @@ def load_plan(path):
     raise ValueError(f"no result record found in {path}")
 
 
+def parse_attached_suffix(text):
+    if not text:
+        return {}
+    match = ATTACHED_SUFFIX_RE.fullmatch(text)
+    if not match:
+        raise ValueError(f"unsupported attached-data suffix: {text}")
+
+    params = {
+        "data_pool_nodes": int(match.group("pool_nodes")),
+        "data_pages": int(match.group("pages")),
+        "data_nodes_per_page": int(match.group("nodes_per_page")),
+        "data_mode": DATA_MODE_TAG_MAP[match.group("mode")],
+        "fusion_ldr_per_unit": int(match.group("ldr")),
+    }
+    if match.group("stride_nodes"):
+        params["data_stride_nodes"] = int(match.group("stride_nodes"))
+        params["data_stride_lines"] = int(match.group("stride_nodes"))
+    if match.group("stride_pages"):
+        params["data_stride_pages"] = int(match.group("stride_pages"))
+    return params
+
+
+def parse_case_from_label(label):
+    for pattern, module_name in (
+        (HOT_LABEL_RE, "hot_region_loop"),
+        (FETCH_LABEL_RE, "fetch_amplifier"),
+        (COLD_LABEL_RE, "cold_block_sequence"),
+        (ITLB_LABEL_RE, "itlb"),
+    ):
+        match = pattern.fullmatch(label)
+        if not match:
+            continue
+
+        groups = match.groupdict()
+        params = parse_attached_suffix(groups.get("attached"))
+        if module_name == "hot_region_loop":
+            params.update(
+                {
+                    "size": int(groups["blocks"]) * 64,
+                    "branch_pairs_per_unit": int(groups["bp"]),
+                    "region_reps": int(groups["region_reps"]),
+                }
+            )
+        elif module_name == "fetch_amplifier":
+            params.update(
+                {
+                    "blocks": int(groups["blocks"]),
+                    "direct_run_len": int(groups["direct_run_len"]),
+                    "branch_pairs_per_block": int(groups["branch_pairs"]),
+                    "block_slots": int(groups["block_slots"]),
+                    "layout": "linear",
+                    "region_reps": int(groups["region_reps"]),
+                }
+            )
+        elif module_name == "cold_block_sequence":
+            params.update(
+                {
+                    "blocks": int(groups["blocks"]),
+                    "direct_run_len": int(groups["direct_run_len"]),
+                    "layout": LAYOUT_TAG_MAP[groups["layout"]],
+                    "region_reps": 1,
+                }
+            )
+        else:
+            params.update(
+                {
+                    "funcs": int(groups["funcs"]),
+                    "lines_per_page": int(groups["lines_per_page"]),
+                    "mode": "chain",
+                    "direct_run_len": int(groups.get("direct_run_len") or 0),
+                    "region_reps": int(groups["region_reps"]),
+                }
+            )
+        return {
+            "label": label,
+            "module": module_name,
+            "params": params,
+        }
+    raise KeyError(f"unknown case label: {label}")
+
+
+def resolve_candidate_case(candidate, case_index):
+    try:
+        return resolve_case_label(candidate.case, case_index)
+    except KeyError:
+        return parse_case_from_label(candidate.case)
+
+
 def build_instances_from_plan(plan_record):
     candidates = load_candidates(FIT_CONFIG)
     case_index = build_case_index()
+    repeat_multiplier = max(1, int(VALIDATE_CONFIG.get("repeat_multiplier", 20)))
     candidate_lookup = {
         (
             candidate.module,
@@ -71,7 +196,7 @@ def build_instances_from_plan(plan_record):
     if plan_record.get("repeat_plan_integer"):
         instances = []
         for position, item in enumerate(plan_record.get("repeat_plan_integer", []), start=1):
-            repeat_count = int(item.get("repeat_count", 0)) * 20
+            repeat_count = int(item.get("repeat_count", 0)) * repeat_multiplier
             if repeat_count <= 0:
                 continue
 
@@ -90,9 +215,15 @@ def build_instances_from_plan(plan_record):
                     "the current fit/settings/fit_config.json, then validate the new best plan."
                 )
 
-            resolved_case = resolve_case_label(candidate.case, case_index)
+            resolved_case = resolve_candidate_case(candidate, case_index)
             normalized = dict(resolved_case["params"])
-            normalized["region_reps"] = int(normalized.get("region_reps", 1)) * repeat_count
+            # Candidate unit_counts are normalized to one benchmark iteration:
+            # repeat-scaled metrics divide by outer_iters * candidate_run_iters,
+            # while fixed small counts divide only by candidate_run_iters.
+            # So integer repeat_count should map back to the generated benchmark's
+            # runtime repetitions directly, instead of multiplying the original
+            # label's region_reps again.
+            normalized["region_reps"] = repeat_count
             normalized["pos"] = position
             instances.append(
                 {
@@ -108,11 +239,11 @@ def build_instances_from_plan(plan_record):
 
     instances = []
     for position, item in enumerate(plan_record.get("repeat_plan", []), start=1):
-        repeat_count = int(item.get("repeat_count", 0)) * 20
+        repeat_count = int(item.get("repeat_count", 0)) * repeat_multiplier
         if repeat_count <= 0:
             continue
         params = dict(item.get("params", {}))
-        params["region_reps"] = int(params.get("region_reps", 1)) * repeat_count
+        params["region_reps"] = repeat_count
         params["pos"] = position
         instances.append(
             {
@@ -230,6 +361,55 @@ def build_comparison_row(plan_record, actual_row):
     return row, target
 
 
+def validation_metrics_from_row(row, target):
+    metrics = {}
+    rel_errors = {}
+    for metric in target:
+        exec_value = row.get(f"exec::{metric}")
+        if exec_value in (None, ""):
+            continue
+        metrics[metric] = exec_value
+        rel_value = row.get(f"rel_err::{metric}")
+        if rel_value not in (None, ""):
+            rel_errors[metric] = rel_value
+    return metrics, rel_errors
+
+
+def build_validation_summary(plan_record, comparison_row, target, csv_out, artifact_stem):
+    metrics, rel_errors = validation_metrics_from_row(comparison_row, target)
+    return {
+        "status": "ok",
+        "artifact_stem": artifact_stem,
+        "csv_path": str(csv_out),
+        "repeat_multiplier": int(VALIDATE_CONFIG.get("repeat_multiplier", 20)),
+        "repeat_plan": plan_text_from_record(plan_record),
+        "exec_instructions": comparison_row.get("exec_instructions"),
+        "metrics": metrics,
+        "rel_errors": rel_errors,
+    }
+
+
+def build_validation_log(plan_path, comparison_row, target, raw_output, csv_out, log_out, artifact_stem, knobs, base_cfg):
+    lines = [
+        "== Fitted Bench Validation ==",
+        f"plan_json={plan_path}",
+        f"artifact_stem={artifact_stem}",
+        f"repeat_multiplier={int(VALIDATE_CONFIG.get('repeat_multiplier', 20))}",
+        f"iters={base_cfg['run']['iters']}",
+        f"csv_path={csv_out}",
+        f"log_path={log_out}",
+        f"runner_workdir={knobs['runner_workdir']}",
+        f"runner_bin={knobs['out_bin']}",
+        "",
+        render_metric_comparison(comparison_row, target),
+        "",
+        "== Raw Runner Output ==",
+        raw_output.rstrip(),
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def is_rate_metric(metric):
     return metric.endswith("_rate")
 
@@ -293,7 +473,7 @@ def metric_display_order(target):
     return ordered
 
 
-def print_table(headers, rows, indent="  "):
+def render_table(headers, rows, indent="  "):
     widths = [len(str(header)) for header in headers]
     normalized_rows = []
     for row in rows:
@@ -305,23 +485,25 @@ def print_table(headers, rows, indent="  "):
     def render(cells):
         return indent + "  " + " | ".join(cell.ljust(widths[idx]) for idx, cell in enumerate(cells))
 
-    print(render(headers))
-    print(indent + "  " + "-+-".join("-" * width for width in widths))
+    lines = [render(headers), indent + "  " + "-+-".join("-" * width for width in widths)]
     for row in normalized_rows:
-        print(render(row))
+        lines.append(render(row))
+    return "\n".join(lines)
 
 
-def print_metric_comparison(row, target):
-    print("== Validation Compare ==")
-    print(f"  repeat_plan: {row['repeat_plan']}")
-    print(f"  exec_instructions: {row['exec_instructions']}")
+def render_metric_comparison(row, target):
+    lines = [
+        "== Validation Compare ==",
+        f"  repeat_plan: {row['repeat_plan']}",
+        f"  exec_instructions: {row['exec_instructions']}",
+    ]
 
     ordered = metric_display_order(target)
     rate_metrics = [metric for metric in ordered if is_rate_metric(metric)]
     other_metrics = [metric for metric in ordered if not is_rate_metric(metric)]
 
     if rate_metrics:
-        print("  miss_rate:")
+        lines.append("  miss_rate:")
         rows = []
         for metric in rate_metrics:
             target_value = row[f"target::{metric}"]
@@ -337,13 +519,15 @@ def print_metric_comparison(row, target):
                 "NA" if rel_err_value is None else f"{rel_err_value * 100.0:.2f}%",
             ])
 
-        print_table(
-            ["metric", "target", "exec", "delta", "rel_err"],
-            rows,
+        lines.append(
+            render_table(
+                ["metric", "target", "exec", "delta", "rel_err"],
+                rows,
+            )
         )
 
     if other_metrics:
-        print("  mpki_and_raw:")
+        lines.append("  mpki_and_raw:")
         rows = []
         for metric in other_metrics:
             target_value = row[f"target::{metric}"]
@@ -359,32 +543,79 @@ def print_metric_comparison(row, target):
                 "NA" if rel_err_value is None else f"{rel_err_value * 100.0:.2f}%",
             ])
 
-        print_table(
-            ["metric", "target", "exec", "delta", "rel_err"],
-            rows,
+        lines.append(
+            render_table(
+                ["metric", "target", "exec", "delta", "rel_err"],
+                rows,
+            )
         )
+    return "\n".join(lines)
 
 
-def main():
+def validate_plan_record(plan_record, csv_out=None, artifact_stem=None, log_out=None, plan_path=None):
     root = PROJECT_ROOT
     base_cfg = build_base_cfg()
-    base_cfg["run"]["iters"] = 1
-    knobs = build_knobs(root, artifact_stem=VALIDATE_CONFIG["artifact_stem"])
+    base_cfg["run"]["iters"] = max(1, int(VALIDATE_CONFIG.get("benchmark_iters", 1)))
+    artifact_name = artifact_stem or VALIDATE_CONFIG["artifact_stem"]
+    knobs = build_knobs(root, artifact_stem=artifact_name)
 
-    plan_path = Path(sys.argv[1]) if len(sys.argv) > 1 else root / VALIDATE_CONFIG["plan_json"]
-    # print(plan_path)
-    plan_record = load_plan(plan_path)
     instances = build_instances_from_plan(plan_record)
     actual_row, raw_output = run_combo_instances(instances, knobs, base_cfg)
 
     comparison_row, target = build_comparison_row(plan_record, actual_row)
-    csv_out = root / "output" / VALIDATE_CONFIG["validation_csv"]
+    if csv_out is None:
+        csv_out = root / VALIDATE_CONFIG["validation_csv"]
+    else:
+        csv_out = Path(csv_out)
+        if not csv_out.is_absolute():
+            csv_out = root / csv_out
     write_csv_row(csv_out, comparison_headers(target), comparison_row)
 
-    print(f"plan_json: {plan_path}")
-    print_metric_comparison(comparison_row, target)
-    print(raw_output)
+    if log_out is None:
+        log_out = root / VALIDATE_CONFIG["validation_log"]
+    else:
+        log_out = Path(log_out)
+        if not log_out.is_absolute():
+            log_out = root / log_out
+    log_out.parent.mkdir(parents=True, exist_ok=True)
+
+    log_text = build_validation_log(
+        plan_path or "<inline_plan>",
+        comparison_row,
+        target,
+        raw_output,
+        csv_out,
+        log_out,
+        artifact_name,
+        knobs,
+        base_cfg,
+    )
+    log_out.write_text(log_text + "\n", encoding="utf-8")
+
+    return {
+        "comparison_row": comparison_row,
+        "target": target,
+        "raw_output": raw_output,
+        "csv_out": csv_out,
+        "log_out": log_out,
+        "log_text": log_text,
+        "summary": build_validation_summary(plan_record, comparison_row, target, csv_out, artifact_name) | {
+            "log_path": str(log_out),
+        },
+    }
+
+
+def main():
+    root = PROJECT_ROOT
+    plan_path = Path(sys.argv[1]) if len(sys.argv) > 1 else root / VALIDATE_CONFIG["plan_json"]
+    plan_record = load_plan(plan_path)
+    validation = validate_plan_record(plan_record, plan_path=plan_path)
+    csv_out = validation["csv_out"]
+    log_out = validation["log_out"]
+
+    print(validation["log_text"])
     print(f"validation written to {csv_out}")
+    print(f"validation log written to {log_out}")
 
 
 if __name__ == "__main__":

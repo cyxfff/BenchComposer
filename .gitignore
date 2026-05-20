@@ -12,3 +12,8 @@ offline_run_single_module/result.json
 offline_run_single_module/run.env
 offline_run_single_module/run.nohup.log
 offline_run_single_module/run.sh
+output/**/*.log
+output/gromacs_collect/*.edr
+
+__pycache__
+docs/
