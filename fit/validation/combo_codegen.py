@@ -9,8 +9,8 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from generator.constants import MIXED_REGION
-from generator.memory import build_attached_data_slot
-from modules.manager import SynthesisModuleManager
+from generator.memory import build_attached_data_slot, build_data_pressure_slot
+from generator.modules.manager import SynthesisModuleManager
 
 
 MODULES = SynthesisModuleManager()
@@ -52,6 +52,21 @@ def attached_slot_for_instance(module: str, params: dict, seed: int, region_reps
         instruction_units_for_instance(module, params),
         region_reps,
     )
+
+
+def data_pressure_slot_for_instance(params: dict, seed: int):
+    namespace = SimpleNamespace(
+        data_pressure_data_pool_nodes=int(params.get("data_pool_nodes", 0) or 0),
+        data_pressure_data_pages=int(params.get("data_pages", 0) or 0),
+        data_pressure_data_nodes_per_page=int(params.get("data_nodes_per_page", 1) or 1),
+        data_pressure_data_mode=str(params.get("data_mode", "page_stride")),
+        data_pressure_data_stride_nodes=int(params.get("data_stride_nodes", params.get("data_stride_lines", 1)) or 1),
+        data_pressure_data_stride_lines=int(params.get("data_stride_lines", params.get("data_stride_nodes", 1)) or 1),
+        data_pressure_data_stride_pages=int(params.get("data_stride_pages", 1) or 1),
+        data_pressure_access_count=int(params.get("access_count", 0) or 0),
+        data_pressure_region_reps=int(params.get("region_reps", 0) or 0),
+    )
+    return build_data_pressure_slot(namespace, seed)
 
 
 def emit_attached_offsets(symbol: str, offsets) -> str:
@@ -111,6 +126,151 @@ def generate_combo_source(instances, seed: int, default_iters: int = 10000) -> s
         prefix = f"inst_{index}_{module}"
         template_name = f"T{index + 1}"
         region_reps = max(1, int(params.get("region_reps", 1)))
+        if module == "data_pressure":
+            slot = data_pressure_slot_for_instance(params, seed ^ (0x5C6B7A89 * (index + 1)))
+            if slot["pool_bytes"] <= 0 or slot["loads_per_call"] <= 0:
+                raise ValueError(f"invalid data_pressure instance: {params}")
+            offsets_symbol = f"k_{prefix}_offsets"
+            runner_name = f"run_{prefix}_once"
+            out.append(MIXED_REGION.emit_storage(prefix, str(slot["pool_bytes"])))
+            out.append(emit_attached_offsets(offsets_symbol, slot["offsets"]))
+            out.append(MIXED_REGION.emit_init_function(prefix, offsets_symbol, str(len(slot["offsets"]))))
+            out.append(MIXED_REGION.emit_pointer_burst_function(prefix, int(slot["loads_per_call"])))
+            out.append("__attribute__((used, noinline))\n")
+            out.append(f"static void {runner_name}(void) {{\n")
+            out.append(f"    {prefix}_burst();\n")
+            out.append("}\n\n")
+            init_lines.append(
+                f"    if (posix_memalign((void **)&g_{prefix}_pool, 4096u, {int(slot['pool_bytes'])}u) != 0 || !g_{prefix}_pool) {{\n"
+                f'        fprintf(stderr, "allocate data_pressure pool failed for {prefix}\\n");\n'
+                "        return 2;\n"
+                "    }\n"
+            )
+            init_lines.append(f"    init_{prefix}_pool();\n")
+            loop_bodies.append(emit_timed_instance_block(template_name, module, region_reps, f"{runner_name}();"))
+            continue
+        if module == "branch_pressure":
+            slot = data_pressure_slot_for_instance(
+                {
+                    "data_pool_nodes": params.get("data_pool_nodes", 0),
+                    "data_pages": params.get("data_pages", 0),
+                    "data_nodes_per_page": params.get("data_nodes_per_page", 1),
+                    "data_mode": params.get("data_mode", "linear"),
+                    "data_stride_nodes": params.get("data_stride_nodes", params.get("data_stride_lines", 1)),
+                    "data_stride_lines": params.get("data_stride_lines", params.get("data_stride_nodes", 1)),
+                    "data_stride_pages": params.get("data_stride_pages", 1),
+                    "access_count": params.get("access_count", 0),
+                    "region_reps": params.get("region_reps", 1),
+                },
+                seed ^ (0x6D7C8B9A * (index + 1)),
+            )
+            if slot["pool_bytes"] <= 0 or slot["loads_per_call"] <= 0:
+                raise ValueError(f"invalid branch_pressure instance: {params}")
+            offsets_symbol = f"k_{prefix}_offsets"
+            runner_name = f"run_{prefix}_once"
+            out.append(MIXED_REGION.emit_storage(prefix, str(slot["pool_bytes"])))
+            out.append(emit_attached_offsets(offsets_symbol, slot["offsets"]))
+            out.append(MIXED_REGION.emit_init_function(prefix, offsets_symbol, str(len(slot["offsets"]))))
+            out.append(MIXED_REGION.emit_pointer_burst_function(prefix, int(slot["loads_per_call"])))
+            out.append(
+                MODULES.hot_region_loop.emit_region_function(
+                    f"{prefix}_blob",
+                    int(params.get("size", 0)),
+                    64,
+                    int(params.get("branch_pairs_per_unit", MODULES.hot_region_loop.DEFAULT_BRANCH_PAIRS_PER_UNIT)),
+                )
+            )
+            out.append("__attribute__((used, noinline))\n")
+            out.append(f"static void {runner_name}(void) {{\n")
+            out.append(f"    {prefix}_burst();\n")
+            out.append(f"    {prefix}_blob();\n")
+            out.append("}\n\n")
+            init_lines.append(
+                f"    if (posix_memalign((void **)&g_{prefix}_pool, 4096u, {int(slot['pool_bytes'])}u) != 0 || !g_{prefix}_pool) {{\n"
+                f'        fprintf(stderr, "allocate branch_pressure pool failed for {prefix}\\n");\n'
+                "        return 2;\n"
+                "    }\n"
+            )
+            init_lines.append(f"    init_{prefix}_pool();\n")
+            loop_bodies.append(emit_timed_instance_block(template_name, module, region_reps, f"{runner_name}();"))
+            continue
+        if module == "fetch_pressure":
+            slot = data_pressure_slot_for_instance(
+                {
+                    "data_pool_nodes": params.get("data_pool_nodes", 0),
+                    "data_pages": params.get("data_pages", 0),
+                    "data_nodes_per_page": params.get("data_nodes_per_page", 1),
+                    "data_mode": params.get("data_mode", "linear"),
+                    "data_stride_nodes": params.get("data_stride_nodes", params.get("data_stride_lines", 1)),
+                    "data_stride_lines": params.get("data_stride_lines", params.get("data_stride_nodes", 1)),
+                    "data_stride_pages": params.get("data_stride_pages", 1),
+                    "access_count": params.get("access_count", 0),
+                    "region_reps": params.get("region_reps", 1),
+                },
+                seed ^ (0x7E8F9A0B * (index + 1)),
+            )
+            if slot["pool_bytes"] <= 0 or slot["loads_per_call"] <= 0:
+                raise ValueError(f"invalid fetch_pressure instance: {params}")
+            total_blocks = max(0, int(params["blocks"]))
+            block_align = max(64, int(params.get("block_align", 64)))
+            direct_run_len = MODULES.fetch_pressure.normalize_direct_run_len(
+                total_blocks,
+                int(params.get("direct_run_len", 1)),
+            )
+            layout = str(params.get("layout", "linear"))
+            physical_order = MODULES.fetch_pressure.shuffled_block_order(
+                total_blocks,
+                block_align,
+                seed ^ (0x62DD1D91 * (index + 1)),
+                layout,
+            )
+            offsets_symbol = f"k_{prefix}_offsets"
+            table_name = f"g_{prefix}_table"
+            dispatch_name = f"dispatch_{prefix}_indirect"
+            runner_name = f"run_{prefix}_once"
+            out.append(MIXED_REGION.emit_storage(prefix, str(slot["pool_bytes"])))
+            out.append(emit_attached_offsets(offsets_symbol, slot["offsets"]))
+            out.append(MIXED_REGION.emit_init_function(prefix, offsets_symbol, str(len(slot["offsets"]))))
+            out.append(MIXED_REGION.emit_pointer_burst_function(prefix, int(slot["loads_per_call"])))
+            out.append(f"static void *{table_name}[{total_blocks if total_blocks > 0 else 1}];\n")
+            out.append("__attribute__((used, noinline))\n")
+            out.append(f"static void {dispatch_name}(uint64_t idx) {{\n")
+            out.append(f"    ((bench_func_t){table_name}[idx])();\n")
+            out.append("}\n\n")
+            fetch_slots_per_block = max(1, int(params.get("block_slots", 16)))
+            for logical_id in physical_order:
+                out.append(
+                    MODULES.fetch_pressure.emit_segment_function(
+                        prefix,
+                        logical_id,
+                        total_blocks,
+                        block_align,
+                        dispatch_name,
+                        direct_run_len,
+                        int(params.get("branch_pairs_per_block", 0)),
+                        fetch_slots_per_block,
+                    )
+                )
+            out.append("__attribute__((used, noinline))\n")
+            out.append(f"static void {runner_name}(void) {{\n")
+            if total_blocks > 0:
+                out.append(f"    {prefix}_burst();\n")
+                out.append(f"    ((bench_func_t){table_name}[0])();\n")
+            out.append("}\n\n")
+            init_lines.append(
+                f"    if (posix_memalign((void **)&g_{prefix}_pool, 4096u, {int(slot['pool_bytes'])}u) != 0 || !g_{prefix}_pool) {{\n"
+                f'        fprintf(stderr, "allocate fetch_pressure pool failed for {prefix}\\n");\n'
+                "        return 2;\n"
+                "    }\n"
+            )
+            init_lines.append(f"    init_{prefix}_pool();\n")
+            for logical_id in range(total_blocks):
+                init_lines.append(f"    {table_name}[{logical_id}] = (void *)&{prefix}_block_{logical_id};\n")
+            if total_blocks == 0:
+                init_lines.append(f"    {table_name}[0] = NULL;\n")
+            loop_bodies.append(emit_timed_instance_block(template_name, module, region_reps, f"{runner_name}();"))
+            continue
+
         attached_slot = attached_slot_for_instance(module, params, seed ^ (0x5BD1E995 * (index + 1)), region_reps)
         attached_enabled = bool(attached_slot and attached_slot["pool_bytes"] > 0 and attached_slot["loads_per_call"] > 0)
         if attached_enabled:

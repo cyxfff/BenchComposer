@@ -11,11 +11,11 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from fit.validation.combo_codegen import generate_combo_source, write_combo_source
-from fit.settings.fit_config import FIT_CONFIG
+from generator.config.fit import FIT_CONFIG
 from fit.core.candidate_pool import load_candidates
-from config import build_base_cfg, build_knobs
-from runtime.benchmark import calc_derived, compile_bin, parse_runner_metrics, run_benchmark_runner, write_csv_row
-from suites.case_lookup import build_case_index, resolve_case_label
+from generator.config import build_base_cfg, build_knobs
+from generator.benchmark import calc_derived, compile_bin, parse_runner_metrics, run_benchmark_runner, write_csv_row
+from module_runs.case_lookup import build_case_index, resolve_case_label
 
 
 VALIDATE_CONFIG = {
@@ -32,6 +32,7 @@ VALIDATE_CONFIG = {
 
 LAYOUT_TAG_MAP = {
     "lin": "linear",
+    "linear": "linear",
     "bitrev": "in_page_shuffle",
     "shuffle": "full_shuffle",
 }
@@ -54,7 +55,7 @@ FETCH_LABEL_RE = re.compile(
     r"_s(?P<block_slots>\d+)_r(?P<region_reps>\d+)(?P<attached>_.+)?$"
 )
 COLD_LABEL_RE = re.compile(
-    r"^(?:main|cold)_b(?P<blocks>\d+)_d(?P<direct_run_len>\d+)_(?P<layout>lin|bitrev|shuffle)"
+    r"^(?:main|cold)_b(?P<blocks>\d+)_d(?P<direct_run_len>\d+)_(?P<layout>lin|linear|bitrev|shuffle)"
     r"(?P<attached>_.+)?$"
 )
 ITLB_LABEL_RE = re.compile(
@@ -212,7 +213,7 @@ def build_instances_from_plan(plan_record):
                     "unable to resolve candidate params for "
                     f"{key}. The validation plan was likely generated from an older "
                     "candidate CSV. Re-run fit/solvers/raw_count_sparse_solver.py with "
-                    "the current fit/settings/fit_config.json, then validate the new best plan."
+                    "the current generator/config/fit_config.json, then validate the new best plan."
                 )
 
             resolved_case = resolve_candidate_case(candidate, case_index)

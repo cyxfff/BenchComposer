@@ -99,6 +99,35 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--itlb-pos", type=int, default=2, help="Execution order position of the ITLB module")
 
+    parser.add_argument("--data-pressure-pages", type=int, default=0, help="Number of data-pressure pages")
+    parser.add_argument(
+        "--data-pressure-nodes-per-page",
+        type=int,
+        default=1,
+        help="Pointer nodes per data-pressure page",
+    )
+    parser.add_argument(
+        "--data-pressure-mode",
+        default="page_stride",
+        help="Pointer order for data-pressure: linear, node_stride, page_stride, random, etc.",
+    )
+    parser.add_argument("--data-pressure-stride-nodes", type=int, default=1, help="Node stride for data-pressure")
+    parser.add_argument("--data-pressure-stride-pages", type=int, default=1, help="Page stride for data-pressure")
+    parser.add_argument("--data-pressure-access-count", type=int, default=0, help="Pointer loads per data-pressure call")
+    parser.add_argument("--data-pressure-region-reps", type=int, default=0, help="Data-pressure replay count per outer iteration")
+    parser.add_argument("--data-pressure-pos", type=int, default=5, help="Execution order position of data-pressure")
+
+    parser.add_argument("--branch-pressure-size", type=int, default=0, help="Branch-pressure hot code size in bytes")
+    parser.add_argument("--branch-pressure-branch-pairs-per-unit", type=int, default=3, help="Branch pairs per 64B unit in branch-pressure")
+    parser.add_argument("--branch-pressure-pages", type=int, default=0, help="Number of branch-pressure data pages")
+    parser.add_argument("--branch-pressure-nodes-per-page", type=int, default=1, help="Pointer nodes per branch-pressure page")
+    parser.add_argument("--branch-pressure-mode", default="linear", help="Pointer order for branch-pressure")
+    parser.add_argument("--branch-pressure-stride-nodes", type=int, default=1, help="Node stride for branch-pressure")
+    parser.add_argument("--branch-pressure-stride-pages", type=int, default=1, help="Page stride for branch-pressure")
+    parser.add_argument("--branch-pressure-access-count", type=int, default=0, help="Pointer loads per branch-pressure call")
+    parser.add_argument("--branch-pressure-region-reps", type=int, default=0, help="Branch-pressure replay count per outer iteration")
+    parser.add_argument("--branch-pressure-pos", type=int, default=6, help="Execution order position of branch-pressure")
+
     parser.add_argument(
         "--memory-allocator",
         choices=list(MEMORY_ALLOCATOR_CHOICES),
@@ -193,6 +222,22 @@ def namespace_from_flat_cfg(out_path, flat_cfg) -> argparse.Namespace:
         fetch_data_stride_lines=int(cfg.get("fetch_amplifier_data_stride_lines", 1)),
         fetch_data_stride_pages=int(cfg.get("fetch_amplifier_data_stride_pages", 1)),
         fetch_fusion_ldr_per_unit=int(cfg.get("fetch_amplifier_fusion_ldr_per_unit", 0)),
+        fetch_pressure_blocks=int(cfg.get("fetch_pressure_blocks", 0)),
+        fetch_pressure_block_align=int(cfg.get("fetch_pressure_block_align", 64)),
+        fetch_pressure_direct_run_len=int(cfg.get("fetch_pressure_direct_run_len", 1)),
+        fetch_pressure_branch_pairs_per_block=int(cfg.get("fetch_pressure_branch_pairs_per_block", 0)),
+        fetch_pressure_block_slots=int(cfg.get("fetch_pressure_block_slots", 16)),
+        fetch_pressure_data_pool_nodes=int(cfg.get("fetch_pressure_data_pool_nodes", 0)),
+        fetch_pressure_data_pages=int(cfg.get("fetch_pressure_data_pages", 0)),
+        fetch_pressure_data_nodes_per_page=int(cfg.get("fetch_pressure_data_nodes_per_page", 1)),
+        fetch_pressure_data_mode=str(cfg.get("fetch_pressure_data_mode", "linear")),
+        fetch_pressure_data_stride_nodes=int(cfg.get("fetch_pressure_data_stride_nodes", cfg.get("fetch_pressure_data_stride_lines", 1))),
+        fetch_pressure_data_stride_lines=int(cfg.get("fetch_pressure_data_stride_lines", 1)),
+        fetch_pressure_data_stride_pages=int(cfg.get("fetch_pressure_data_stride_pages", 1)),
+        fetch_pressure_access_count=int(cfg.get("fetch_pressure_access_count", 0)),
+        fetch_pressure_region_reps=int(cfg.get("fetch_pressure_region_reps", 0)),
+        fetch_pressure_layout=str(cfg.get("fetch_pressure_layout", "linear")),
+        fetch_pressure_pos=int(cfg.get("fetch_pressure_pos", 5)),
         hot_l1_size=int(cfg["hot_region_loop_size"]),
         hot_l1_branch_pairs_per_unit=int(cfg["hot_region_loop_branch_pairs_per_unit"]),
         hot_l1_region_reps=int(cfg["hot_region_loop_region_reps"]),
@@ -267,6 +312,28 @@ def namespace_from_flat_cfg(out_path, flat_cfg) -> argparse.Namespace:
         itlb_data_stride_lines=int(cfg.get("itlb_data_stride_lines", 1)),
         itlb_data_stride_pages=int(cfg.get("itlb_data_stride_pages", 1)),
         itlb_fusion_ldr_per_unit=int(cfg.get("itlb_fusion_ldr_per_unit", 0)),
+        data_pressure_data_pool_nodes=int(cfg.get("data_pressure_data_pool_nodes", 0)),
+        data_pressure_data_pages=int(cfg.get("data_pressure_data_pages", 0)),
+        data_pressure_data_nodes_per_page=int(cfg.get("data_pressure_data_nodes_per_page", 1)),
+        data_pressure_data_mode=str(cfg.get("data_pressure_data_mode", "page_stride")),
+        data_pressure_data_stride_nodes=int(cfg.get("data_pressure_data_stride_nodes", cfg.get("data_pressure_data_stride_lines", 1))),
+        data_pressure_data_stride_lines=int(cfg.get("data_pressure_data_stride_lines", 1)),
+        data_pressure_data_stride_pages=int(cfg.get("data_pressure_data_stride_pages", 1)),
+        data_pressure_access_count=int(cfg.get("data_pressure_access_count", 0)),
+        data_pressure_region_reps=int(cfg.get("data_pressure_region_reps", 0)),
+        data_pressure_pos=int(cfg.get("data_pressure_pos", 6)),
+        branch_pressure_size=int(cfg.get("branch_pressure_size", 0)),
+        branch_pressure_branch_pairs_per_unit=int(cfg.get("branch_pressure_branch_pairs_per_unit", 3)),
+        branch_pressure_data_pool_nodes=int(cfg.get("branch_pressure_data_pool_nodes", 0)),
+        branch_pressure_data_pages=int(cfg.get("branch_pressure_data_pages", 0)),
+        branch_pressure_data_nodes_per_page=int(cfg.get("branch_pressure_data_nodes_per_page", 1)),
+        branch_pressure_data_mode=str(cfg.get("branch_pressure_data_mode", "linear")),
+        branch_pressure_data_stride_nodes=int(cfg.get("branch_pressure_data_stride_nodes", cfg.get("branch_pressure_data_stride_lines", 1))),
+        branch_pressure_data_stride_lines=int(cfg.get("branch_pressure_data_stride_lines", 1)),
+        branch_pressure_data_stride_pages=int(cfg.get("branch_pressure_data_stride_pages", 1)),
+        branch_pressure_access_count=int(cfg.get("branch_pressure_access_count", 0)),
+        branch_pressure_region_reps=int(cfg.get("branch_pressure_region_reps", 0)),
+        branch_pressure_pos=int(cfg.get("branch_pressure_pos", 7)),
         call_ret_funcs=int(cfg.get("call_ret_funcs", 0)),
         call_ret_lines_per_func=int(cfg.get("call_ret_lines_per_func", 1)),
         call_ret_region_reps=int(cfg.get("call_ret_region_reps", 0)),

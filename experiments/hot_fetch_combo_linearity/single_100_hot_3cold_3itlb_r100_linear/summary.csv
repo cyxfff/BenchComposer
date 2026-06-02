@@ -1,0 +1,2 @@
+trial,status,module_count,large_repeat_count,max_abs_rel_error,mean_abs_rel_error,stable_max_abs_rel_error,stable_mean_abs_rel_error,elapsed_seconds,error
+1,ok,100,0,0.8841027420308093,0.08664862655008411,0.8841027420308093,0.08664862655008411,40.762694623321295,

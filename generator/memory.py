@@ -72,6 +72,67 @@ def build_attached_data_slot(module_key: str, args: argparse.Namespace, seed: in
     return slot
 
 
+def build_data_pressure_slot(args: argparse.Namespace, seed: int) -> dict:
+    pool_nodes = max(0, int(getattr(args, "data_pressure_data_pool_nodes", 0) or 0))
+    nodes_per_page = MIXED_REGION.normalize_nodes_per_page(
+        int(getattr(args, "data_pressure_data_nodes_per_page", 1) or 1)
+    )
+    data_mode = MIXED_REGION.normalize_data_mode(str(getattr(args, "data_pressure_data_mode", "page_stride")))
+    stride_nodes = MIXED_REGION.normalize_stride(
+        int(
+            getattr(
+                args,
+                "data_pressure_data_stride_nodes",
+                getattr(args, "data_pressure_data_stride_lines", 1),
+            )
+            or 1
+        )
+    )
+    stride_pages = MIXED_REGION.normalize_stride(int(getattr(args, "data_pressure_data_stride_pages", 1) or 1))
+    pages = MIXED_REGION.normalize_pages(int(getattr(args, "data_pressure_data_pages", 0) or 0))
+    access_count = max(0, int(getattr(args, "data_pressure_access_count", 0) or 0))
+    region_reps = max(0, int(getattr(args, "data_pressure_region_reps", 0) or 0))
+
+    if pool_nodes > 0:
+        pages = max(pages, (pool_nodes + nodes_per_page - 1) // nodes_per_page)
+    else:
+        pool_nodes = pages * nodes_per_page
+
+    slot = {
+        "pool_nodes": pool_nodes,
+        "pages": pages,
+        "nodes_per_page": nodes_per_page,
+        "data_mode": data_mode,
+        "stride_nodes": stride_nodes,
+        "stride_lines": stride_nodes,
+        "stride_pages": stride_pages,
+        "access_count": access_count,
+        "region_reps": region_reps,
+        "loads_per_call": access_count,
+    }
+
+    if pages <= 0 or access_count <= 0 or region_reps <= 0:
+        slot["offsets"] = []
+        slot["node_count"] = 0
+        slot["pool_bytes"] = 0
+        return slot
+
+    offsets = MIXED_REGION.build_pointer_offsets(
+        pages,
+        nodes_per_page,
+        data_mode,
+        seed,
+        stride_lines=stride_nodes,
+        stride_pages=stride_pages,
+        nodes_per_page=nodes_per_page,
+        stride_nodes=stride_nodes,
+    )
+    slot["offsets"] = offsets
+    slot["node_count"] = len(offsets)
+    slot["pool_bytes"] = pages * 4096
+    return slot
+
+
 def emit_attached_data_alloc_calls(attached_data_slots) -> str:
     calls = []
     for spec in ATTACHED_DATA_SPECS:
@@ -89,7 +150,12 @@ def emit_attached_data_alloc_calls(attached_data_slots) -> str:
     return "".join(calls)
 
 
-def emit_memory_layout_printer(attached_data_slots) -> str:
+def emit_memory_layout_printer(
+    attached_data_slots,
+    data_pressure_slot=None,
+    branch_pressure_slot=None,
+    fetch_pressure_slot=None,
+) -> str:
     regions = []
     for spec in ATTACHED_DATA_SPECS:
         regions.append(
@@ -101,6 +167,42 @@ def emit_memory_layout_printer(attached_data_slots) -> str:
                 f"CONFIG_{spec["key"].upper()}_ATTACHED_PAGE_COUNT",
                 f"CONFIG_{spec["key"].upper()}_ATTACHED_NODE_COUNT",
                 f"CONFIG_{spec["key"].upper()}_ATTACHED_REPS",
+            )
+        )
+    if data_pressure_slot is not None:
+        regions.append(
+            (
+                "data-pressure",
+                "data_pressure",
+                "g_data_pressure_pool",
+                "CONFIG_DATA_PRESSURE_POOL_BYTES",
+                "CONFIG_DATA_PRESSURE_PAGE_COUNT",
+                "CONFIG_DATA_PRESSURE_NODE_COUNT",
+                "CONFIG_DATA_PRESSURE_REGION_REPS",
+            )
+        )
+    if branch_pressure_slot is not None:
+        regions.append(
+            (
+                "branch-pressure",
+                "branch_pressure",
+                "g_branch_pressure_pool",
+                "CONFIG_BRANCH_PRESSURE_POOL_BYTES",
+                "CONFIG_BRANCH_PRESSURE_PAGE_COUNT",
+                "CONFIG_BRANCH_PRESSURE_NODE_COUNT",
+                "CONFIG_BRANCH_PRESSURE_REGION_REPS",
+            )
+        )
+    if fetch_pressure_slot is not None:
+        regions.append(
+            (
+                "fetch-pressure",
+                "fetch_pressure",
+                "g_fetch_pressure_pool",
+                "CONFIG_FETCH_PRESSURE_POOL_BYTES",
+                "CONFIG_FETCH_PRESSURE_PAGE_COUNT",
+                "CONFIG_FETCH_PRESSURE_NODE_COUNT",
+                "CONFIG_FETCH_PRESSURE_REGION_REPS",
             )
         )
     entries = "".join(
@@ -124,6 +226,39 @@ def emit_memory_layout_printer(attached_data_slots) -> str:
                 f"CONFIG_{key_upper}_ATTACHED_INSTR_BYTES",
                 f"CONFIG_{key_upper}_ATTACHED_LDR_PER_UNIT",
                 f"CONFIG_{key_upper}_ATTACHED_REPS",
+            )
+        )
+    if data_pressure_slot is not None and data_pressure_slot["loads_per_call"] > 0 and data_pressure_slot["pool_bytes"] > 0:
+        code_regions.append(
+            (
+                "data-pressure-code",
+                "data_pressure",
+                "data_pressure_burst",
+                "CONFIG_DATA_PRESSURE_CODE_BYTES",
+                "CONFIG_DATA_PRESSURE_ACCESS_COUNT",
+                "CONFIG_DATA_PRESSURE_REGION_REPS",
+            )
+        )
+    if branch_pressure_slot is not None and branch_pressure_slot["loads_per_call"] > 0 and branch_pressure_slot["pool_bytes"] > 0:
+        code_regions.append(
+            (
+                "branch-pressure-code",
+                "branch_pressure",
+                "branch_pressure_burst",
+                "CONFIG_BRANCH_PRESSURE_CODE_BYTES",
+                "CONFIG_BRANCH_PRESSURE_ACCESS_COUNT",
+                "CONFIG_BRANCH_PRESSURE_REGION_REPS",
+            )
+        )
+    if fetch_pressure_slot is not None and fetch_pressure_slot["loads_per_call"] > 0 and fetch_pressure_slot["pool_bytes"] > 0:
+        code_regions.append(
+            (
+                "fetch-pressure-code",
+                "fetch_pressure",
+                "fetch_pressure_burst",
+                "CONFIG_FETCH_PRESSURE_CODE_BYTES",
+                "CONFIG_FETCH_PRESSURE_ACCESS_COUNT",
+                "CONFIG_FETCH_PRESSURE_REGION_REPS",
             )
         )
 
@@ -380,5 +515,48 @@ def emit_memory_allocation_call(name: str, symbol: str, bytes_macro: str, align:
     )
 
 
-def emit_memory_allocation_calls(attached_data_slots) -> str:
-    return emit_attached_data_alloc_calls(attached_data_slots)
+def emit_data_pressure_alloc_call(data_pressure_slot) -> str:
+    if data_pressure_slot is None or data_pressure_slot["pool_bytes"] <= 0:
+        return ""
+    return emit_memory_allocation_call(
+        "data_pressure",
+        "g_data_pressure_pool",
+        "CONFIG_DATA_PRESSURE_POOL_BYTES",
+        4096,
+    )
+
+
+def emit_branch_pressure_alloc_call(branch_pressure_slot) -> str:
+    if branch_pressure_slot is None or branch_pressure_slot["pool_bytes"] <= 0:
+        return ""
+    return emit_memory_allocation_call(
+        "branch_pressure",
+        "g_branch_pressure_pool",
+        "CONFIG_BRANCH_PRESSURE_POOL_BYTES",
+        4096,
+    )
+
+
+def emit_fetch_pressure_alloc_call(fetch_pressure_slot) -> str:
+    if fetch_pressure_slot is None or fetch_pressure_slot["pool_bytes"] <= 0:
+        return ""
+    return emit_memory_allocation_call(
+        "fetch_pressure",
+        "g_fetch_pressure_pool",
+        "CONFIG_FETCH_PRESSURE_POOL_BYTES",
+        4096,
+    )
+
+
+def emit_memory_allocation_calls(
+    attached_data_slots,
+    data_pressure_slot=None,
+    branch_pressure_slot=None,
+    fetch_pressure_slot=None,
+) -> str:
+    return (
+        emit_attached_data_alloc_calls(attached_data_slots)
+        + emit_data_pressure_alloc_call(data_pressure_slot)
+        + emit_branch_pressure_alloc_call(branch_pressure_slot)
+        + emit_fetch_pressure_alloc_call(fetch_pressure_slot)
+    )

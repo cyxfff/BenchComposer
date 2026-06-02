@@ -11,7 +11,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config import DERIVED_KEYS, METRIC_KEYS
+from generator.config import DERIVED_KEYS, METRIC_KEYS
 
 
 EPS = 1e-12
@@ -265,7 +265,22 @@ def module_name_from_row(row):
     if not modules:
         return ""
     first = modules.split("+", 1)[0].strip()
-    return first.split(":", 1)[0].strip()
+    first = first.split(":", 1)[0].strip()
+    if first.startswith("hot_"):
+        return "hot_region_loop"
+    if first.startswith("fetch_"):
+        return "fetch_amplifier"
+    if first.startswith("fpress_"):
+        return "fetch_pressure"
+    if first.startswith(("cold_", "main_")):
+        return "cold_block_sequence"
+    if first.startswith("itlb_"):
+        return "itlb"
+    if first.startswith("dpress_"):
+        return "data_pressure"
+    if first.startswith("bpress_"):
+        return "branch_pressure"
+    return first
 
 
 def row_run_iters(row, fallback_run_iters):

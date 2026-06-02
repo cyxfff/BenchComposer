@@ -9,10 +9,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config import METRIC_KEYS, build_base_cfg, build_knobs
-from config.run_config import DEFAULT_RUN_CONFIG, list_text, load_run_config, optional_int, run_config_section
-from suites.definitions import RANDOM_COMBO_SUITE, SAFE_RANDOM_COMBO_SUITE
-from suites.runner import run_random_combo_suite
+from generator.config import METRIC_KEYS, build_base_cfg, build_knobs
+from generator.config.run_config import DEFAULT_RUN_CONFIG, list_text, load_run_config, optional_int, run_config_section
+from module_runs.definitions import RANDOM_COMBO_SUITE, SAFE_RANDOM_COMBO_SUITE
+from module_runs.runner import run_random_combo_suite
 from tools.render_combo_linearity_md import render_combo_linearity_csv
 
 
@@ -116,7 +116,7 @@ def build_suite_cfg(base_suite, args):
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Run multi-module combo linearity tests for instruction+attached-data groups.")
-    parser.add_argument("--config", default=str(DEFAULT_RUN_CONFIG), help="Workflow config TOML. Defaults to config/run_config.toml.")
+    parser.add_argument("--config", default=str(DEFAULT_RUN_CONFIG), help="Workflow config TOML. Defaults to generator/config/run_config.toml.")
     parser.add_argument("--output-dir", default=None, help="Directory for CSV and Markdown report output.")
     parser.add_argument(
         "--artifact-stem",

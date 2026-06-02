@@ -1,0 +1,45 @@
+{
+  "candidate_csv": "/home/tchen/icache_test/output/augmented_module_library.csv",
+  "raw_candidate_count": 7671,
+  "cleaned_candidate_count": 353,
+  "cluster_count": 83,
+  "analysis_metrics": [
+    "instructions:u",
+    "br_retired:u",
+    "br_mis_pred:u",
+    "l1i_cache:u",
+    "l1i_tlb:u",
+    "l1d_cache:u",
+    "l1d_cache_refill:u",
+    "l1d_tlb:u",
+    "l1d_tlb_refill:u",
+    "l2d_cache:u",
+    "l2d_cache_refill:u",
+    "l2d_tlb:u",
+    "l2d_tlb_refill:u",
+    "ll_cache:u",
+    "ll_cache_miss:u"
+  ],
+  "cleaning": {
+    "dominated_removed": 0,
+    "clustered_removed": 7318,
+    "by_module_before": {
+      "hot_region_loop": 315,
+      "fetch_amplifier": 1886,
+      "cold_block_sequence": 4598,
+      "itlb": 837,
+      "data_pressure": 24,
+      "branch_pressure": 8,
+      "fetch_pressure": 3
+    },
+    "by_module_after": {
+      "hot_region_loop": 71,
+      "fetch_amplifier": 218,
+      "cold_block_sequence": 21,
+      "itlb": 15,
+      "data_pressure": 17,
+      "branch_pressure": 8,
+      "fetch_pressure": 3
+    }
+  }
+}

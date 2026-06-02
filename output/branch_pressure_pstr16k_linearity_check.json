@@ -1,0 +1,46 @@
+[
+  {
+    "instructions:u": 471513,
+    "br_retired:u": 104800,
+    "l1i_cache_refill:u": 910,
+    "l1d_cache:u": 55617,
+    "l1d_cache_refill:u": 51147,
+    "l1d_tlb_refill:u": 51511,
+    "l2d_cache_refill:u": 108036,
+    "ll_cache_miss:u": 60484,
+    "count": 1
+  },
+  {
+    "instructions:u": 936213,
+    "br_retired:u": 208200,
+    "l1i_cache_refill:u": 969,
+    "l1d_cache:u": 108178,
+    "l1d_cache_refill:u": 102441,
+    "l1d_tlb_refill:u": 102960,
+    "l2d_cache_refill:u": 211369,
+    "ll_cache_miss:u": 92026,
+    "count": 2
+  },
+  {
+    "instructions:u": 1865561,
+    "br_retired:u": 414994,
+    "l1i_cache_refill:u": 990,
+    "l1d_cache:u": 213764,
+    "l1d_cache_refill:u": 204760,
+    "l1d_tlb_refill:u": 206000,
+    "l2d_cache_refill:u": 418386,
+    "ll_cache_miss:u": 151031,
+    "count": 4
+  },
+  {
+    "instructions:u": 3724361,
+    "br_retired:u": 828594,
+    "l1i_cache_refill:u": 1165,
+    "l1d_cache:u": 424159,
+    "l1d_cache_refill:u": 409584,
+    "l1d_tlb_refill:u": 411956,
+    "l2d_cache_refill:u": 831837,
+    "ll_cache_miss:u": 252016,
+    "count": 8
+  }
+]

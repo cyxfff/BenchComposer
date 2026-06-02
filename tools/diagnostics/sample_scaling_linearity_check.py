@@ -12,8 +12,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config import build_base_cfg, build_knobs
-from runtime.benchmark import (
+from generator.config import build_base_cfg, build_knobs
+from generator.benchmark import (
     calc_derived,
     compile_binary_only,
     enrich_code_regions_from_binary,
@@ -22,8 +22,8 @@ from runtime.benchmark import (
     parse_runner_runtime_metadata,
     run_benchmark_runner,
 )
-from suites.case_lookup import build_case_index, resolve_case_label
-from suites.runner import build_combined_cfg, build_single_cfg
+from module_runs.case_lookup import build_case_index, resolve_case_label
+from module_runs.runner import build_combined_cfg, build_single_cfg
 
 
 RAW_COUNT_METRICS = [

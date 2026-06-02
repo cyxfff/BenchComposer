@@ -1,0 +1,63 @@
+===== round 1/1 =====
+===== perf group =====
+group_index=1
+iters=1
+cpu_core=0
+events=cpu-cycles:u,instructions:u,br_retired:u,br_mis_pred:u,l1i_cache:u,l1i_cache_refill:u,l1i_tlb:u,l1i_tlb_refill:u,l2i_cache:u,l2i_cache_refill:u,l2i_tlb:u,l2i_tlb_refill:u
+
+ Performance counter stats for process id '3418459':
+
+          91293974      cpu-cycles:u                                                
+          18664120      instructions:u            #    0.20  insn per cycle         
+           1566448      br_retired:u                                                
+            367346      br_mis_pred:u                                               
+           7372316      l1i_cache:u                                                 
+           1544213      l1i_cache_refill:u                                          
+           7372316      l1i_tlb:u                                                   
+             24946      l1i_tlb_refill:u                                            
+           1544211      l2i_cache:u                                                 
+           1543164      l2i_cache_refill:u                                          
+             46504      l2i_tlb:u                                                   
+               373      l2i_tlb_refill:u                                            
+
+       1.001092380 seconds time elapsed
+
+PROXYBENCH_READY
+template_done template=T1 module=fetch_amplifier reps=100 seconds=0.000459674
+template_done template=T2 module=cold_block_sequence reps=100 seconds=0.034092089
+template_done template=T3 module=fetch_pressure reps=100 seconds=0.000240912
+template_done template=T4 module=hot_region_loop reps=100 seconds=0.000726826
+completed_iters=1
+bench_seconds=0.035625482
+
+===== perf group =====
+group_index=2
+iters=1
+cpu_core=0
+events=cpu-cycles:u,instructions:u,l1d_cache:u,l1d_cache_refill:u,l1d_tlb:u,l1d_tlb_refill:u,l2d_cache:u,l2d_cache_refill:u,l2d_tlb:u,l2d_tlb_refill:u,ll_cache:u,ll_cache_miss:u
+
+ Performance counter stats for process id '3418525':
+
+          89842309      cpu-cycles:u                                                
+          18664114      instructions:u            #    0.21  insn per cycle         
+           4752247      l1d_cache:u                                                 
+            512442      l1d_cache_refill:u                                          
+           4995013      l1d_tlb:u                                                   
+             91657      l1d_tlb_refill:u                                            
+          13807785      l2d_cache:u                                                 
+           4804249      l2d_cache_refill:u                                          
+             92510      l2d_tlb:u                                                   
+               734      l2d_tlb_refill:u                                            
+           3256928      ll_cache:u                                                  
+              9279      ll_cache_miss:u                                             
+
+       1.001083621 seconds time elapsed
+
+PROXYBENCH_READY
+template_done template=T1 module=fetch_amplifier reps=100 seconds=0.000404273
+template_done template=T2 module=cold_block_sequence reps=100 seconds=0.033641795
+template_done template=T3 module=fetch_pressure reps=100 seconds=0.000238602
+template_done template=T4 module=hot_region_loop reps=100 seconds=0.000433604
+completed_iters=1
+bench_seconds=0.034821985
+

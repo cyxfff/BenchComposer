@@ -58,7 +58,7 @@ def build_fit_report(best_record, solver_config, report_title, validation_row=No
     lines.append("")
     lines.append(
         f"- candidate_pool_size: {config.get('candidate_pool_size', 'NA')} "
-        f"(before prefilter: {config.get('candidate_pool_size_before_prefilter', 'NA')})"
+        f"(before cleaning: {config.get('candidate_pool_size_before_cleaning', 'NA')})"
     )
     lines.append(f"- max_templates: {config.get('max_templates', 'NA')}")
     lines.append(f"- tolerance: {config.get('tolerance', 'NA')}")

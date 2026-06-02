@@ -1,0 +1,255 @@
+===== round 1/1 =====
+===== perf group =====
+group_index=1
+iters=1
+cpu_core=0
+events=cpu-cycles:u,instructions:u,br_retired:u,br_mis_pred:u,l1i_cache:u,l1i_cache_refill:u,l1i_tlb:u,l1i_tlb_refill:u,l2i_cache:u,l2i_cache_refill:u,l2i_tlb:u,l2i_tlb_refill:u
+
+ Performance counter stats for process id '3482263':
+
+         701359105      cpu-cycles:u                                                
+         101854983      instructions:u            #    0.15  insn per cycle         
+           7673391      br_retired:u                                                
+            754046      br_mis_pred:u                                               
+          24729962      l1i_cache:u                                                 
+           9623888      l1i_cache_refill:u                                          
+          24729962      l1i_tlb:u                                                   
+            790475      l1i_tlb_refill:u                                            
+           9623880      l2i_cache:u                                                 
+           9282070      l2i_cache_refill:u                                          
+            840870      l2i_tlb:u                                                   
+            590836      l2i_tlb_refill:u                                            
+
+       2.002128171 seconds time elapsed
+
+PROXYBENCH_READY
+template_done template=T1 module=hot_region_loop reps=100 seconds=0.000087111
+template_done template=T2 module=hot_region_loop reps=100 seconds=0.000349524
+template_done template=T3 module=hot_region_loop reps=100 seconds=0.000045920
+template_done template=T4 module=hot_region_loop reps=100 seconds=0.001003119
+template_done template=T5 module=hot_region_loop reps=100 seconds=0.000099591
+template_done template=T6 module=hot_region_loop reps=100 seconds=0.000015030
+template_done template=T7 module=hot_region_loop reps=100 seconds=0.002494953
+template_done template=T8 module=hot_region_loop reps=100 seconds=0.000454664
+template_done template=T9 module=hot_region_loop reps=100 seconds=0.000043570
+template_done template=T10 module=hot_region_loop reps=100 seconds=0.000046810
+template_done template=T11 module=hot_region_loop reps=100 seconds=0.000071451
+template_done template=T12 module=hot_region_loop reps=100 seconds=0.000060990
+template_done template=T13 module=hot_region_loop reps=100 seconds=0.000015270
+template_done template=T14 module=hot_region_loop reps=100 seconds=0.000046440
+template_done template=T15 module=hot_region_loop reps=100 seconds=0.000139541
+template_done template=T16 module=cold_block_sequence reps=100 seconds=0.062953654
+template_done template=T17 module=hot_region_loop reps=100 seconds=0.000082931
+template_done template=T18 module=hot_region_loop reps=100 seconds=0.000200661
+template_done template=T19 module=fetch_amplifier reps=100 seconds=0.000177091
+template_done template=T20 module=fetch_amplifier reps=100 seconds=0.000348343
+template_done template=T21 module=hot_region_loop reps=100 seconds=0.000282733
+template_done template=T22 module=hot_region_loop reps=100 seconds=0.000083011
+template_done template=T23 module=cold_block_sequence reps=100 seconds=0.113792638
+template_done template=T24 module=hot_region_loop reps=100 seconds=0.000073711
+template_done template=T25 module=hot_region_loop reps=100 seconds=0.000014830
+template_done template=T26 module=hot_region_loop reps=100 seconds=0.001434503
+template_done template=T27 module=hot_region_loop reps=100 seconds=0.000014770
+template_done template=T28 module=hot_region_loop reps=100 seconds=0.000026710
+template_done template=T29 module=hot_region_loop reps=100 seconds=0.002384701
+template_done template=T30 module=hot_region_loop reps=100 seconds=0.000015040
+template_done template=T31 module=hot_region_loop reps=100 seconds=0.000057521
+template_done template=T32 module=hot_region_loop reps=100 seconds=0.000059330
+template_done template=T33 module=hot_region_loop reps=100 seconds=0.000441314
+template_done template=T34 module=hot_region_loop reps=100 seconds=0.000200262
+template_done template=T35 module=hot_region_loop reps=100 seconds=0.000026351
+template_done template=T36 module=hot_region_loop reps=100 seconds=0.000014740
+template_done template=T37 module=hot_region_loop reps=100 seconds=0.001425643
+template_done template=T38 module=hot_region_loop reps=100 seconds=0.000122801
+template_done template=T39 module=hot_region_loop reps=100 seconds=0.000104051
+template_done template=T40 module=hot_region_loop reps=100 seconds=0.000081121
+template_done template=T41 module=fetch_amplifier reps=100 seconds=0.000146581
+template_done template=T42 module=hot_region_loop reps=100 seconds=0.000027470
+template_done template=T43 module=hot_region_loop reps=100 seconds=0.000014730
+template_done template=T44 module=hot_region_loop reps=100 seconds=0.000036350
+template_done template=T45 module=hot_region_loop reps=100 seconds=0.000192672
+template_done template=T46 module=hot_region_loop reps=100 seconds=0.000150521
+template_done template=T47 module=itlb reps=100 seconds=0.036737439
+template_done template=T48 module=hot_region_loop reps=100 seconds=0.000152891
+template_done template=T49 module=fetch_amplifier reps=100 seconds=0.000102530
+template_done template=T50 module=hot_region_loop reps=100 seconds=0.000454554
+template_done template=T51 module=hot_region_loop reps=100 seconds=0.000015630
+template_done template=T52 module=hot_region_loop reps=100 seconds=0.000026550
+template_done template=T53 module=hot_region_loop reps=100 seconds=0.000015301
+template_done template=T54 module=hot_region_loop reps=100 seconds=0.000082450
+template_done template=T55 module=hot_region_loop reps=100 seconds=0.000036421
+template_done template=T56 module=hot_region_loop reps=100 seconds=0.000080821
+template_done template=T57 module=hot_region_loop reps=100 seconds=0.000079680
+template_done template=T58 module=hot_region_loop reps=100 seconds=0.000099731
+template_done template=T59 module=hot_region_loop reps=100 seconds=0.000015031
+template_done template=T60 module=hot_region_loop reps=100 seconds=0.000014960
+template_done template=T61 module=fetch_amplifier reps=100 seconds=0.000034540
+template_done template=T62 module=hot_region_loop reps=100 seconds=0.001685615
+template_done template=T63 module=itlb reps=100 seconds=0.027993631
+template_done template=T64 module=hot_region_loop reps=100 seconds=0.000046510
+template_done template=T65 module=hot_region_loop reps=100 seconds=0.000036250
+template_done template=T66 module=hot_region_loop reps=100 seconds=0.000028660
+template_done template=T67 module=hot_region_loop reps=100 seconds=0.000438034
+template_done template=T68 module=hot_region_loop reps=100 seconds=0.000015400
+template_done template=T69 module=hot_region_loop reps=100 seconds=0.000047071
+template_done template=T70 module=fetch_amplifier reps=100 seconds=0.000208572
+template_done template=T71 module=hot_region_loop reps=100 seconds=0.000014780
+template_done template=T72 module=hot_region_loop reps=100 seconds=0.000678826
+template_done template=T73 module=fetch_amplifier reps=100 seconds=0.000139861
+template_done template=T74 module=fetch_amplifier reps=100 seconds=0.001499293
+template_done template=T75 module=fetch_amplifier reps=100 seconds=0.000351333
+template_done template=T76 module=hot_region_loop reps=100 seconds=0.000444014
+template_done template=T77 module=hot_region_loop reps=100 seconds=0.000048221
+template_done template=T78 module=hot_region_loop reps=100 seconds=0.000103831
+template_done template=T79 module=fetch_amplifier reps=100 seconds=0.000202322
+template_done template=T80 module=hot_region_loop reps=100 seconds=0.000049910
+template_done template=T81 module=hot_region_loop reps=100 seconds=0.000015200
+template_done template=T82 module=hot_region_loop reps=100 seconds=0.000065370
+template_done template=T83 module=hot_region_loop reps=100 seconds=0.000066451
+template_done template=T84 module=hot_region_loop reps=100 seconds=0.000015370
+template_done template=T85 module=hot_region_loop reps=100 seconds=0.000015330
+template_done template=T86 module=hot_region_loop reps=100 seconds=0.000014850
+template_done template=T87 module=hot_region_loop reps=100 seconds=0.000072791
+template_done template=T88 module=hot_region_loop reps=100 seconds=0.000015060
+template_done template=T89 module=hot_region_loop reps=100 seconds=0.000147342
+template_done template=T90 module=hot_region_loop reps=100 seconds=0.000110841
+template_done template=T91 module=fetch_amplifier reps=100 seconds=0.000205582
+template_done template=T92 module=hot_region_loop reps=100 seconds=0.000094131
+template_done template=T93 module=itlb reps=100 seconds=0.005253287
+template_done template=T94 module=fetch_amplifier reps=100 seconds=0.000363363
+template_done template=T95 module=fetch_amplifier reps=100 seconds=0.000176352
+template_done template=T96 module=fetch_amplifier reps=100 seconds=0.000222842
+template_done template=T97 module=hot_region_loop reps=100 seconds=0.000663016
+template_done template=T98 module=cold_block_sequence reps=100 seconds=0.010039120
+template_done template=T99 module=hot_region_loop reps=100 seconds=0.000015620
+template_done template=T100 module=hot_region_loop reps=100 seconds=0.000649506
+completed_iters=1
+bench_seconds=0.281248756
+
+===== perf group =====
+group_index=2
+iters=1
+cpu_core=0
+events=cpu-cycles:u,instructions:u,l1d_cache:u,l1d_cache_refill:u,l1d_tlb:u,l1d_tlb_refill:u,l2d_cache:u,l2d_cache_refill:u,l2d_tlb:u,l2d_tlb_refill:u,ll_cache:u,ll_cache_miss:u
+
+ Performance counter stats for process id '3482415':
+
+         692644017      cpu-cycles:u                                                
+         101854694      instructions:u            #    0.15  insn per cycle         
+          19961997      l1d_cache:u                                                 
+           2969712      l1d_cache_refill:u                                          
+          21635346      l1d_tlb:u                                                   
+           1146620      l1d_tlb_refill:u                                            
+          53354832      l2d_cache:u                                                 
+          16982586      l2d_cache_refill:u                                          
+           1147528      l2d_tlb:u                                                   
+            131870      l2d_tlb_refill:u                                            
+           7618420      ll_cache:u                                                  
+           2111602      ll_cache_miss:u                                             
+
+       2.002122681 seconds time elapsed
+
+PROXYBENCH_READY
+template_done template=T1 module=hot_region_loop reps=100 seconds=0.000110371
+template_done template=T2 module=hot_region_loop reps=100 seconds=0.000360203
+template_done template=T3 module=hot_region_loop reps=100 seconds=0.000046260
+template_done template=T4 module=hot_region_loop reps=100 seconds=0.000991908
+template_done template=T5 module=hot_region_loop reps=100 seconds=0.000079731
+template_done template=T6 module=hot_region_loop reps=100 seconds=0.000015170
+template_done template=T7 module=hot_region_loop reps=100 seconds=0.002497823
+template_done template=T8 module=hot_region_loop reps=100 seconds=0.000443204
+template_done template=T9 module=hot_region_loop reps=100 seconds=0.000043791
+template_done template=T10 module=hot_region_loop reps=100 seconds=0.000046500
+template_done template=T11 module=hot_region_loop reps=100 seconds=0.000105791
+template_done template=T12 module=hot_region_loop reps=100 seconds=0.000068221
+template_done template=T13 module=hot_region_loop reps=100 seconds=0.000014870
+template_done template=T14 module=hot_region_loop reps=100 seconds=0.000048840
+template_done template=T15 module=hot_region_loop reps=100 seconds=0.000198042
+template_done template=T16 module=cold_block_sequence reps=100 seconds=0.061801903
+template_done template=T17 module=hot_region_loop reps=100 seconds=0.000086981
+template_done template=T18 module=hot_region_loop reps=100 seconds=0.000221752
+template_done template=T19 module=fetch_amplifier reps=100 seconds=0.000206612
+template_done template=T20 module=fetch_amplifier reps=100 seconds=0.000349684
+template_done template=T21 module=hot_region_loop reps=100 seconds=0.000304832
+template_done template=T22 module=hot_region_loop reps=100 seconds=0.000078781
+template_done template=T23 module=cold_block_sequence reps=100 seconds=0.110656460
+template_done template=T24 module=hot_region_loop reps=100 seconds=0.000079910
+template_done template=T25 module=hot_region_loop reps=100 seconds=0.000015300
+template_done template=T26 module=hot_region_loop reps=100 seconds=0.001426923
+template_done template=T27 module=hot_region_loop reps=100 seconds=0.000014811
+template_done template=T28 module=hot_region_loop reps=100 seconds=0.000027910
+template_done template=T29 module=hot_region_loop reps=100 seconds=0.002394071
+template_done template=T30 module=hot_region_loop reps=100 seconds=0.000015161
+template_done template=T31 module=hot_region_loop reps=100 seconds=0.000058660
+template_done template=T32 module=hot_region_loop reps=100 seconds=0.000060101
+template_done template=T33 module=hot_region_loop reps=100 seconds=0.000446514
+template_done template=T34 module=hot_region_loop reps=100 seconds=0.000157991
+template_done template=T35 module=hot_region_loop reps=100 seconds=0.000025851
+template_done template=T36 module=hot_region_loop reps=100 seconds=0.000015240
+template_done template=T37 module=hot_region_loop reps=100 seconds=0.001421093
+template_done template=T38 module=hot_region_loop reps=100 seconds=0.000125171
+template_done template=T39 module=hot_region_loop reps=100 seconds=0.000101851
+template_done template=T40 module=hot_region_loop reps=100 seconds=0.000079111
+template_done template=T41 module=fetch_amplifier reps=100 seconds=0.000149201
+template_done template=T42 module=hot_region_loop reps=100 seconds=0.000027470
+template_done template=T43 module=hot_region_loop reps=100 seconds=0.000015191
+template_done template=T44 module=hot_region_loop reps=100 seconds=0.000036200
+template_done template=T45 module=hot_region_loop reps=100 seconds=0.000165721
+template_done template=T46 module=hot_region_loop reps=100 seconds=0.000150231
+template_done template=T47 module=itlb reps=100 seconds=0.033407159
+template_done template=T48 module=hot_region_loop reps=100 seconds=0.000155781
+template_done template=T49 module=fetch_amplifier reps=100 seconds=0.000102961
+template_done template=T50 module=hot_region_loop reps=100 seconds=0.000449254
+template_done template=T51 module=hot_region_loop reps=100 seconds=0.000014690
+template_done template=T52 module=hot_region_loop reps=100 seconds=0.000027150
+template_done template=T53 module=hot_region_loop reps=100 seconds=0.000015031
+template_done template=T54 module=hot_region_loop reps=100 seconds=0.000085310
+template_done template=T55 module=hot_region_loop reps=100 seconds=0.000035691
+template_done template=T56 module=hot_region_loop reps=100 seconds=0.000081811
+template_done template=T57 module=hot_region_loop reps=100 seconds=0.000081190
+template_done template=T58 module=hot_region_loop reps=100 seconds=0.000097591
+template_done template=T59 module=hot_region_loop reps=100 seconds=0.000014881
+template_done template=T60 module=hot_region_loop reps=100 seconds=0.000014720
+template_done template=T61 module=fetch_amplifier reps=100 seconds=0.000034070
+template_done template=T62 module=hot_region_loop reps=100 seconds=0.001687715
+template_done template=T63 module=itlb reps=100 seconds=0.026382356
+template_done template=T64 module=hot_region_loop reps=100 seconds=0.000046530
+template_done template=T65 module=hot_region_loop reps=100 seconds=0.000036640
+template_done template=T66 module=hot_region_loop reps=100 seconds=0.000029080
+template_done template=T67 module=hot_region_loop reps=100 seconds=0.000437734
+template_done template=T68 module=hot_region_loop reps=100 seconds=0.000014470
+template_done template=T69 module=hot_region_loop reps=100 seconds=0.000046970
+template_done template=T70 module=fetch_amplifier reps=100 seconds=0.000192201
+template_done template=T71 module=hot_region_loop reps=100 seconds=0.000014790
+template_done template=T72 module=hot_region_loop reps=100 seconds=0.000677597
+template_done template=T73 module=fetch_amplifier reps=100 seconds=0.000129281
+template_done template=T74 module=fetch_amplifier reps=100 seconds=0.001509463
+template_done template=T75 module=fetch_amplifier reps=100 seconds=0.000348403
+template_done template=T76 module=hot_region_loop reps=100 seconds=0.000443514
+template_done template=T77 module=hot_region_loop reps=100 seconds=0.000050000
+template_done template=T78 module=hot_region_loop reps=100 seconds=0.000105581
+template_done template=T79 module=fetch_amplifier reps=100 seconds=0.000199382
+template_done template=T80 module=hot_region_loop reps=100 seconds=0.000046021
+template_done template=T81 module=hot_region_loop reps=100 seconds=0.000016150
+template_done template=T82 module=hot_region_loop reps=100 seconds=0.000068661
+template_done template=T83 module=hot_region_loop reps=100 seconds=0.000064240
+template_done template=T84 module=hot_region_loop reps=100 seconds=0.000015390
+template_done template=T85 module=hot_region_loop reps=100 seconds=0.000015061
+template_done template=T86 module=hot_region_loop reps=100 seconds=0.000015120
+template_done template=T87 module=hot_region_loop reps=100 seconds=0.000075200
+template_done template=T88 module=hot_region_loop reps=100 seconds=0.000015150
+template_done template=T89 module=hot_region_loop reps=100 seconds=0.000144641
+template_done template=T90 module=hot_region_loop reps=100 seconds=0.000112391
+template_done template=T91 module=fetch_amplifier reps=100 seconds=0.000196372
+template_done template=T92 module=hot_region_loop reps=100 seconds=0.000095001
+template_done template=T93 module=itlb reps=100 seconds=0.004835593
+template_done template=T94 module=fetch_amplifier reps=100 seconds=0.000372254
+template_done template=T95 module=fetch_amplifier reps=100 seconds=0.000181742
+template_done template=T96 module=fetch_amplifier reps=100 seconds=0.000221712
+template_done template=T97 module=hot_region_loop reps=100 seconds=0.000672636
+template_done template=T98 module=cold_block_sequence reps=100 seconds=0.009844548
+template_done template=T99 module=hot_region_loop reps=100 seconds=0.000015110
+template_done template=T100 module=hot_region_loop reps=100 seconds=0.000650086
+completed_iters=1
+bench_seconds=0.271528519
+

@@ -1,0 +1,50 @@
+[
+  {
+    "metric": "instructions:u",
+    "sum": 3279939,
+    "combo": 3270451,
+    "rel_err": -0.0028927367246768918
+  },
+  {
+    "metric": "br_retired:u",
+    "sum": 677567,
+    "combo": 675819,
+    "rel_err": -0.0025798186747583635
+  },
+  {
+    "metric": "br_mis_pred:u",
+    "sum": 50616,
+    "combo": 49521,
+    "rel_err": -0.021633475580844
+  },
+  {
+    "metric": "l1d_cache:u",
+    "sum": 486926,
+    "combo": 482210,
+    "rel_err": -0.009685249914771444
+  },
+  {
+    "metric": "l1d_cache_refill:u",
+    "sum": 3543,
+    "combo": 3207,
+    "rel_err": -0.09483488569009314
+  },
+  {
+    "metric": "l1d_tlb_refill:u",
+    "sum": 3522,
+    "combo": 3658,
+    "rel_err": 0.03861442362294151
+  },
+  {
+    "metric": "l2d_cache_refill:u",
+    "sum": 9649,
+    "combo": 17007,
+    "rel_err": 0.7625660690226966
+  },
+  {
+    "metric": "ll_cache_miss:u",
+    "sum": 6446,
+    "combo": 14464,
+    "rel_err": 1.2438721687868446
+  }
+]

@@ -1,0 +1,63 @@
+===== round 1/1 =====
+===== perf group =====
+group_index=1
+iters=1
+cpu_core=0
+events=cpu-cycles:u,instructions:u,br_retired:u,br_mis_pred:u,l1i_cache:u,l1i_cache_refill:u,l1i_tlb:u,l1i_tlb_refill:u,l2i_cache:u,l2i_cache_refill:u,l2i_tlb:u,l2i_tlb_refill:u
+
+ Performance counter stats for process id '3420614':
+
+           7100861      cpu-cycles:u                                                
+           7197886      instructions:u            #    1.01  insn per cycle         
+            845402      br_retired:u                                                
+             14915      br_mis_pred:u                                               
+           1092494      l1i_cache:u                                                 
+              1559      l1i_cache_refill:u                                          
+           1092494      l1i_tlb:u                                                   
+                99      l1i_tlb_refill:u                                            
+              1559      l2i_cache:u                                                 
+              1137      l2i_cache_refill:u                                          
+               161      l2i_tlb:u                                                   
+                30      l2i_tlb_refill:u                                            
+
+       1.001088370 seconds time elapsed
+
+PROXYBENCH_READY
+template_done template=T1 module=fetch_amplifier reps=100 seconds=0.000061711
+template_done template=T2 module=hot_region_loop reps=100 seconds=0.000012421
+template_done template=T3 module=hot_region_loop reps=5000 seconds=0.002491921
+template_done template=T4 module=fetch_amplifier reps=100 seconds=0.000156171
+completed_iters=1
+bench_seconds=0.002791495
+
+===== perf group =====
+group_index=2
+iters=1
+cpu_core=0
+events=cpu-cycles:u,instructions:u,l1d_cache:u,l1d_cache_refill:u,l1d_tlb:u,l1d_tlb_refill:u,l2d_cache:u,l2d_cache_refill:u,l2d_tlb:u,l2d_tlb_refill:u,ll_cache:u,ll_cache_miss:u
+
+ Performance counter stats for process id '3420680':
+
+           7083898      cpu-cycles:u                                                
+           7197892      instructions:u            #    1.02  insn per cycle         
+           1431788      l1d_cache:u                                                 
+              1876      l1d_cache_refill:u                                          
+           1472744      l1d_tlb:u                                                   
+               399      l1d_tlb_refill:u                                            
+             24225      l2d_cache:u                                                 
+              4252      l2d_cache_refill:u                                          
+               430      l2d_tlb:u                                                   
+                22      l2d_tlb_refill:u                                            
+              3094      ll_cache:u                                                  
+                64      ll_cache_miss:u                                             
+
+       1.001092830 seconds time elapsed
+
+PROXYBENCH_READY
+template_done template=T1 module=fetch_amplifier reps=100 seconds=0.000059070
+template_done template=T2 module=hot_region_loop reps=100 seconds=0.000010890
+template_done template=T3 module=hot_region_loop reps=5000 seconds=0.002486762
+template_done template=T4 module=fetch_amplifier reps=100 seconds=0.000152291
+completed_iters=1
+bench_seconds=0.002774234
+

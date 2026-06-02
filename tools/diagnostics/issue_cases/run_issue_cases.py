@@ -11,13 +11,13 @@ if __package__ in (None, "", "tools", "tools.diagnostics") or __package__.starts
     PROJECT_ROOT = Path(__file__).resolve().parents[3]
     if str(PROJECT_ROOT) not in sys.path:
         sys.path.insert(0, str(PROJECT_ROOT))
-    from config import build_base_cfg, build_knobs, zero_all_modules
-    from suites.runner import apply_module_config, set_module_order
-    from runtime.benchmark import run_one, write_csv_row
+    from generator.config import build_base_cfg, build_knobs, zero_all_modules
+    from module_runs.runner import apply_module_config, set_module_order
+    from generator.benchmark import run_one, write_csv_row
 else:
-    from ....config import build_base_cfg, build_knobs, zero_all_modules
-    from ....suites.runner import apply_module_config, set_module_order
-    from ....runtime.benchmark import run_one, write_csv_row
+    from ....generator.config import build_base_cfg, build_knobs, zero_all_modules
+    from ....module_runs.runner import apply_module_config, set_module_order
+    from ....generator.benchmark import run_one, write_csv_row
 
 
 def parse_args() -> argparse.Namespace:

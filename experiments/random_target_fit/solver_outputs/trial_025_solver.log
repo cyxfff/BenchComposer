@@ -1,0 +1,218 @@
+== Raw Count Sparse Solver ==
+strategy=cleaned_omp_nnls_integer
+candidate_pool_size_before_cleaning=7671
+candidate_pool_size_valid=7671
+candidate_pool_size=508
+dominated_removed=0
+clustered_removed=7163
+primary_metrics=instructions:u,br_retired:u,br_mis_pred:u,l1i_cache:u,l1i_tlb:u,l1d_cache:u,l1d_cache_refill:u,l1d_tlb:u,l1d_tlb_refill:u,l2d_cache:u,l2d_cache_refill:u,l2d_tlb:u,l2d_tlb_refill:u,ll_cache:u,ll_cache_miss:u
+secondary_metrics=l1i_cache_refill:u,l1i_tlb_refill:u,l2i_cache:u,l2i_cache_refill:u,l2i_tlb:u,l2i_tlb_refill:u
+max_templates=8
+tolerance=10.00%
+
+== Raw Target Counts ==
+    metric             | target       
+    -------------------+--------------
+    instructions:u     | 512848.397571
+    br_retired:u       | 111881.834310
+    br_mis_pred:u      | 10211.931372 
+    l1i_cache:u        | 173771.646195
+    l1i_cache_refill:u | 6.174559     
+    l1i_tlb:u          | 193803.912202
+    l1i_tlb_refill:u   | 0.058164     
+    l2i_cache:u        | 5.908142     
+    l2i_cache_refill:u | 1.304290     
+    l2i_tlb:u          | 0.116802     
+    l2i_tlb_refill:u   | 0.020696     
+    l1d_cache:u        | 115201.462999
+    l1d_cache_refill:u | 28296.347325 
+    l1d_tlb:u          | 215284.165925
+    l1d_tlb_refill:u   | 32918.538870 
+    l2d_cache:u        | 176049.182674
+    l2d_cache_refill:u | 69240.806534 
+    l2d_tlb:u          | 33196.625872 
+    l2d_tlb_refill:u   | 31864.054571 
+    ll_cache:u         | 68901.105662 
+    ll_cache_miss:u    | 70056.331281 
+
+== Candidate Cleaning By Module ==
+    module              | before | after
+    --------------------+--------+------
+    branch_pressure     | 8      | 8    
+    cold_block_sequence | 4598   | 28   
+    data_pressure       | 24     | 15   
+    fetch_amplifier     | 1886   | 311  
+    fetch_pressure      | 3      | 3    
+    hot_region_loop     | 315    | 131  
+    itlb                | 837    | 12   
+
+== Best Results ==
+[1] feasible=False integer_feasible=False max_box_violation=0.737644 integer_max_box_violation=0.737644 mean_rel_error=0.270810 objective=3.857171
+    template | module                                                                          | coefficient | repeat_count | unit_instructions | source                           
+    ---------+---------------------------------------------------------------------------------+-------------+--------------+-------------------+----------------------------------
+    T1       | fetch_amplifier:fetch_b64_d1_bp4_s16_r1_dtlb_128m_pstr_n32768_p32768_np1_l2_sp1 | 158.134538  | 158          | 1903.0930         | augmented_module_library.csv#622 
+    T2       | hot_region_loop:hot_b64_bp3_r1_dtlb_128m_rand_n32768_p32768_np1_l1              | 68.413256   | 68           | 1144.0525         | augmented_module_library.csv#206 
+    T3       | data_pressure:dpress_a4096_r1_rand_n512_p1_np512                                | 0.706384    | 1            | 4155.1450         | augmented_module_library.csv#7686
+    T4       | fetch_amplifier:fetch_b64_d4_bp4_s16_r1_cold_128k_nstr_n16384_p32_np512_l4_sn4  | 7.209810    | 7            | 1503.0509         | augmented_module_library.csv#1192
+    T5       | fetch_amplifier:fetch_b64_d4_bp2_s16_r1_dtlb_128m_pstr_n32768_p32768_np1_l4_sp1 | 24.904535   | 25           | 1503.1905         | augmented_module_library.csv#1149
+    T6       | hot_region_loop:hot_b64_bp4_r1_hot_4k_nstr_n512_p1_np512_l4_sn1                 | 54.960500   | 54           | 1336.0508         | augmented_module_library.csv#214 
+    T7       | fetch_amplifier:fetch_b64_d2_bp1_s16_r1_hot_4k_nstr_n512_p1_np512_l4_sn1        | 9.829664    | 10           | 1679.0508         | augmented_module_library.csv#634 
+continuous_prediction:
+    metric             | target        | pred          | delta         | rel_err | box_violation
+    -------------------+---------------+---------------+---------------+---------+--------------
+    instructions:u     | 512848.397571 | 520355.716199 | 7507.318628   | 1.46%   | 0.00%        
+    br_retired:u       | 111881.834310 | 111995.781307 | 113.946997    | 0.10%   | 0.00%        
+    br_mis_pred:u      | 10211.931372  | 10373.354917  | 161.423546    | 1.58%   | 0.00%        
+    l1i_cache:u        | 173771.646195 | 181227.730068 | 7456.083873   | 4.29%   | 0.00%        
+    l1i_cache_refill:u | 6.174559      | 1.002475      | -5.172084     | -83.76% | 73.76%       
+    l1i_tlb:u          | 193803.912202 | 181227.730068 | -12576.182133 | -6.49%  | 0.00%        
+    l1i_tlb_refill:u   | 0.058164      | 0.052453      | -0.005711     | -0.57%  | 0.00%        
+    l2i_cache:u        | 5.908142      | 1.001617      | -4.906525     | -83.05% | 73.05%       
+    l2i_cache_refill:u | 1.304290      | 0.853084      | -0.451205     | -34.59% | 24.59%       
+    l2i_tlb:u          | 0.116802      | 0.083855      | -0.032947     | -3.29%  | 2.13%        
+    l2i_tlb_refill:u   | 0.020696      | 0.017229      | -0.003466     | -0.35%  | 0.14%        
+    l1d_cache:u        | 115201.462999 | 115169.990205 | -31.472794    | -0.03%  | 0.00%        
+    l1d_cache_refill:u | 28296.347325  | 31128.830613  | 2832.483288   | 10.01%  | 0.01%        
+    l1d_tlb:u          | 215284.165925 | 210905.885648 | -4378.280277  | -2.03%  | 0.00%        
+    l1d_tlb_refill:u   | 32918.538870  | 31713.146986  | -1205.391884  | -3.66%  | 0.00%        
+    l2d_cache:u        | 176049.182674 | 174415.035203 | -1634.147471  | -0.93%  | 0.00%        
+    l2d_cache_refill:u | 69240.806534  | 71621.745429  | 2380.938895   | 3.44%   | 0.00%        
+    l2d_tlb:u          | 33196.625872  | 31730.338203  | -1466.287669  | -4.42%  | 0.00%        
+    l2d_tlb_refill:u   | 31864.054571  | 31075.985751  | -788.068820   | -2.47%  | 0.00%        
+    ll_cache:u         | 68901.105662  | 71031.774556  | 2130.668894   | 3.09%   | 0.00%        
+    ll_cache_miss:u    | 70056.331281  | 65157.980397  | -4898.350884  | -6.99%  | 0.00%        
+
+[2] feasible=False integer_feasible=False max_box_violation=0.738985 integer_max_box_violation=0.738985 mean_rel_error=0.271445 objective=4.553481
+    template | module                                                                          | coefficient | repeat_count | unit_instructions | source                           
+    ---------+---------------------------------------------------------------------------------+-------------+--------------+-------------------+----------------------------------
+    T1       | fetch_amplifier:fetch_b64_d1_bp4_s16_r1_dtlb_128m_pstr_n32768_p32768_np1_l2_sp1 | 164.122771  | 164          | 1903.0930         | augmented_module_library.csv#622 
+    T2       | hot_region_loop:hot_b64_bp3_r1_dtlb_128m_rand_n32768_p32768_np1_l1              | 70.140390   | 69           | 1144.0525         | augmented_module_library.csv#206 
+    T3       | data_pressure:dpress_a4096_r1_rand_n512_p1_np512                                | 1.121645    | 1            | 4155.1450         | augmented_module_library.csv#7686
+    T4       | fetch_amplifier:fetch_b64_d4_bp4_s16_r1_cold_128k_nstr_n16384_p32_np512_l4_sn4  | 7.325423    | 7            | 1503.0509         | augmented_module_library.csv#1192
+    T5       | fetch_amplifier:fetch_b64_d4_bp2_s16_r1_dtlb_128m_pstr_n32768_p32768_np1_l4_sp1 | 21.575881   | 22           | 1503.1905         | augmented_module_library.csv#1149
+    T6       | hot_region_loop:hot_b64_bp4_r1_hot_4k_nstr_n512_p1_np512_l4_sn1                 | 57.348000   | 59           | 1336.0508         | augmented_module_library.csv#214 
+continuous_prediction:
+    metric             | target        | pred          | delta         | rel_err | box_violation
+    -------------------+---------------+---------------+---------------+---------+--------------
+    instructions:u     | 512848.397571 | 517308.773532 | 4460.375961   | 0.87%   | 0.00%        
+    br_retired:u       | 111881.834310 | 113014.439292 | 1132.604982   | 1.01%   | 0.00%        
+    br_mis_pred:u      | 10211.931372  | 10408.333529  | 196.402157    | 1.92%   | 0.00%        
+    l1i_cache:u        | 173771.646195 | 180240.586817 | 6468.940622   | 3.72%   | 0.00%        
+    l1i_cache_refill:u | 6.174559      | 0.994195      | -5.180364     | -83.90% | 73.90%       
+    l1i_tlb:u          | 193803.912202 | 180240.586817 | -13563.325385 | -7.00%  | 0.00%        
+    l1i_tlb_refill:u   | 0.058164      | 0.052003      | -0.006161     | -0.62%  | 0.03%        
+    l2i_cache:u        | 5.908142      | 0.993347      | -4.914795     | -83.19% | 73.19%       
+    l2i_cache_refill:u | 1.304290      | 0.848254      | -0.456035     | -34.96% | 24.96%       
+    l2i_tlb:u          | 0.116802      | 0.083035      | -0.033767     | -3.38%  | 2.21%        
+    l2i_tlb_refill:u   | 0.020696      | 0.017099      | -0.003596     | -0.36%  | 0.15%        
+    l1d_cache:u        | 115201.462999 | 115086.482163 | -114.980835   | -0.10%  | 0.00%        
+    l1d_cache_refill:u | 28296.347325  | 31148.341845  | 2851.994520   | 10.08%  | 0.08%        
+    l1d_tlb:u          | 215284.165925 | 211869.181924 | -3414.984001  | -1.59%  | 0.00%        
+    l1d_tlb_refill:u   | 32918.538870  | 31745.160385  | -1173.378485  | -3.56%  | 0.00%        
+    l2d_cache:u        | 176049.182674 | 174424.423467 | -1624.759207  | -0.92%  | 0.00%        
+    l2d_cache_refill:u | 69240.806534  | 71532.086374  | 2291.279840   | 3.31%   | 0.00%        
+    l2d_tlb:u          | 33196.625872  | 31760.632924  | -1435.992948  | -4.33%  | 0.00%        
+    l2d_tlb_refill:u   | 31864.054571  | 31100.293816  | -763.760756   | -2.40%  | 0.00%        
+    ll_cache:u         | 68901.105662  | 70939.431758  | 2038.326096   | 2.96%   | 0.00%        
+    ll_cache_miss:u    | 70056.331281  | 65117.210429  | -4939.120853  | -7.05%  | 0.00%        
+
+[3] feasible=False integer_feasible=False max_box_violation=0.861423 integer_max_box_violation=0.861423 mean_rel_error=0.358104 objective=8.261560
+    template | module                                                                          | coefficient | repeat_count | unit_instructions | source                           
+    ---------+---------------------------------------------------------------------------------+-------------+--------------+-------------------+----------------------------------
+    T1       | fetch_amplifier:fetch_b64_d1_bp4_s16_r1_dtlb_128m_pstr_n32768_p32768_np1_l2_sp1 | 160.074395  | 160          | 1903.0930         | augmented_module_library.csv#622 
+    T2       | hot_region_loop:hot_b64_bp3_r1_dtlb_128m_rand_n32768_p32768_np1_l1              | 43.428511   | 44           | 1144.0525         | augmented_module_library.csv#206 
+    T3       | fetch_amplifier:fetch_b64_d4_bp4_s16_r1_cold_128k_nstr_n16384_p32_np512_l4_sn4  | 7.381512    | 7            | 1503.0509         | augmented_module_library.csv#1192
+    T4       | fetch_amplifier:fetch_b64_d4_bp2_s16_r1_dtlb_128m_pstr_n32768_p32768_np1_l4_sp1 | 17.497341   | 17           | 1503.1905         | augmented_module_library.csv#1149
+    T5       | hot_region_loop:hot_b64_bp4_r1_hot_4k_nstr_n512_p1_np512_l4_sn1                 | 67.377161   | 67           | 1336.0508         | augmented_module_library.csv#214 
+    T6       | fetch_amplifier:fetch_b64_d2_bp1_s16_r1_hot_4k_nstr_n512_p1_np512_l4_sn1        | 9.500221    | 10           | 1679.0508         | augmented_module_library.csv#634 
+    T7       | hot_region_loop:hot_b64_bp2_r1_dtlb_128m_rand_n32768_p32768_np1_l3              | 17.537638   | 18           | 1272.1661         | augmented_module_library.csv#103 
+continuous_prediction:
+    metric             | target        | pred          | delta         | rel_err | box_violation
+    -------------------+---------------+---------------+---------------+---------+--------------
+    instructions:u     | 512848.397571 | 519999.036429 | 7150.638858   | 1.39%   | 0.00%        
+    br_retired:u       | 111881.834310 | 111827.927146 | -53.907164    | -0.05%  | 0.00%        
+    br_mis_pred:u      | 10211.931372  | 10384.446887  | 172.515516    | 1.69%   | 0.00%        
+    l1i_cache:u        | 173771.646195 | 180881.621100 | 7109.974905   | 4.09%   | 0.00%        
+    l1i_cache_refill:u | 6.174559      | 0.238196      | -5.936363     | -96.14% | 86.14%       
+    l1i_tlb:u          | 193803.912202 | 180881.621100 | -12922.291102 | -6.67%  | 0.00%        
+    l1i_tlb_refill:u   | 0.058164      | 0.006269      | -0.051896     | -5.19%  | 4.61%        
+    l2i_cache:u        | 5.908142      | 0.238305      | -5.669837     | -95.97% | 85.97%       
+    l2i_cache_refill:u | 1.304290      | 0.133439      | -1.170851     | -89.77% | 79.77%       
+    l2i_tlb:u          | 0.116802      | 0.012157      | -0.104646     | -10.46% | 9.30%        
+    l2i_tlb_refill:u   | 0.020696      | 0.004979      | -0.015717     | -1.57%  | 1.36%        
+    l1d_cache:u        | 115201.462999 | 115456.298956 | 254.835957    | 0.22%   | 0.00%        
+    l1d_cache_refill:u | 28296.347325  | 31235.713502  | 2939.366177   | 10.39%  | 0.39%        
+    l1d_tlb:u          | 215284.165925 | 211456.422504 | -3827.743421  | -1.78%  | 0.00%        
+    l1d_tlb_refill:u   | 32918.538870  | 31787.422254  | -1131.116616  | -3.44%  | 0.00%        
+    l2d_cache:u        | 176049.182674 | 174399.789011 | -1649.393663  | -0.94%  | 0.00%        
+    l2d_cache_refill:u | 69240.806534  | 71314.630987  | 2073.824453   | 3.00%   | 0.00%        
+    l2d_tlb:u          | 33196.625872  | 31799.825465  | -1396.800407  | -4.21%  | 0.00%        
+    l2d_tlb_refill:u   | 31864.054571  | 31194.599543  | -669.455028   | -2.10%  | 0.00%        
+    ll_cache:u         | 68901.105662  | 70693.112142  | 1792.006481   | 2.60%   | 0.00%        
+    ll_cache_miss:u    | 70056.331281  | 65000.212747  | -5056.118535  | -7.22%  | 0.00%        
+
+[4] feasible=False integer_feasible=False max_box_violation=0.754286 integer_max_box_violation=0.754286 mean_rel_error=0.278705 objective=14.035030
+    template | module                                                                          | coefficient | repeat_count | unit_instructions | source                           
+    ---------+---------------------------------------------------------------------------------+-------------+--------------+-------------------+----------------------------------
+    T1       | fetch_amplifier:fetch_b64_d1_bp4_s16_r1_dtlb_128m_pstr_n32768_p32768_np1_l2_sp1 | 170.386516  | 170          | 1903.0930         | augmented_module_library.csv#622 
+    T2       | hot_region_loop:hot_b64_bp3_r1_dtlb_128m_rand_n32768_p32768_np1_l1              | 148.539262  | 150          | 1144.0525         | augmented_module_library.csv#206 
+    T3       | data_pressure:dpress_a4096_r1_rand_n512_p1_np512                                | 4.190491    | 5            | 4155.1450         | augmented_module_library.csv#7686
+    T4       | fetch_amplifier:fetch_b64_d4_bp4_s16_r1_cold_128k_nstr_n16384_p32_np512_l4_sn4  | 8.305704    | 6            | 1503.0509         | augmented_module_library.csv#1192
+continuous_prediction:
+    metric             | target        | pred          | delta         | rel_err | box_violation
+    -------------------+---------------+---------------+---------------+---------+--------------
+    instructions:u     | 512848.397571 | 524094.101338 | 11245.703767  | 2.19%   | 0.00%        
+    br_retired:u       | 111881.834310 | 111880.689589 | -1.144721     | -0.00%  | 0.00%        
+    br_mis_pred:u      | 10211.931372  | 10479.509216  | 267.577844    | 2.62%   | 0.00%        
+    l1i_cache:u        | 173771.646195 | 180912.827286 | 7141.181091   | 4.11%   | 0.00%        
+    l1i_cache_refill:u | 6.174559      | 0.899723      | -5.274836     | -85.43% | 75.43%       
+    l1i_tlb:u          | 193803.912202 | 180912.827286 | -12891.084916 | -6.65%  | 0.00%        
+    l1i_tlb_refill:u   | 0.058164      | 0.050010      | -0.008154     | -0.82%  | 0.23%        
+    l2i_cache:u        | 5.908142      | 0.898733      | -5.009409     | -84.79% | 74.79%       
+    l2i_cache_refill:u | 1.304290      | 0.795030      | -0.509259     | -39.04% | 29.04%       
+    l2i_tlb:u          | 0.116802      | 0.078890      | -0.037912     | -3.79%  | 2.62%        
+    l2i_tlb_refill:u   | 0.020696      | 0.015576      | -0.005119     | -0.51%  | 0.30%        
+    l1d_cache:u        | 115201.462999 | 113826.695759 | -1374.767239  | -1.19%  | 0.00%        
+    l1d_cache_refill:u | 28296.347325  | 31414.439623  | 3118.092298   | 11.02%  | 1.02%        
+    l1d_tlb:u          | 215284.165925 | 213125.350313 | -2158.815611  | -1.00%  | 0.00%        
+    l1d_tlb_refill:u   | 32918.538870  | 32205.853088  | -712.685782   | -2.16%  | 0.00%        
+    l2d_cache:u        | 176049.182674 | 173814.903494 | -2234.279180  | -1.27%  | 0.00%        
+    l2d_cache_refill:u | 69240.806534  | 70023.733620  | 782.927086    | 1.13%   | 0.00%        
+    l2d_tlb:u          | 33196.625872  | 32212.436620  | -984.189252   | -2.96%  | 0.00%        
+    l2d_tlb_refill:u   | 31864.054571  | 31390.622730  | -473.431842   | -1.49%  | 0.00%        
+    ll_cache:u         | 68901.105662  | 69333.598345  | 432.492683    | 0.63%   | 0.00%        
+    ll_cache_miss:u    | 70056.331281  | 64216.572989  | -5839.758292  | -8.34%  | 0.00%        
+
+[5] feasible=False integer_feasible=False max_box_violation=0.740263 integer_max_box_violation=0.740263 mean_rel_error=0.272028 objective=14.828015
+    template | module                                                                          | coefficient | repeat_count | unit_instructions | source                           
+    ---------+---------------------------------------------------------------------------------+-------------+--------------+-------------------+----------------------------------
+    T1       | fetch_amplifier:fetch_b64_d1_bp4_s16_r1_dtlb_128m_pstr_n32768_p32768_np1_l2_sp1 | 169.211640  | 169          | 1903.0930         | augmented_module_library.csv#622 
+    T2       | hot_region_loop:hot_b64_bp3_r1_dtlb_128m_rand_n32768_p32768_np1_l1              | 140.307872  | 139          | 1144.0525         | augmented_module_library.csv#206 
+    T3       | data_pressure:dpress_a4096_r1_rand_n512_p1_np512                                | 4.142038    | 4            | 4155.1450         | augmented_module_library.csv#7686
+    T4       | fetch_amplifier:fetch_b64_d4_bp4_s16_r1_cold_128k_nstr_n16384_p32_np512_l4_sn4  | 10.516045   | 11           | 1503.0509         | augmented_module_library.csv#1192
+    T5       | fetch_amplifier:fetch_b64_d4_bp2_s16_r1_dtlb_128m_pstr_n32768_p32768_np1_l4_sp1 | 2.603932    | 3            | 1503.1905         | augmented_module_library.csv#1149
+continuous_prediction:
+    metric             | target        | pred          | delta         | rel_err | box_violation
+    -------------------+---------------+---------------+---------------+---------+--------------
+    instructions:u     | 512848.397571 | 519476.192714 | 6627.795144   | 1.29%   | 0.00%        
+    br_retired:u       | 111881.834310 | 111059.416222 | -822.418088   | -0.74%  | 0.00%        
+    br_mis_pred:u      | 10211.931372  | 10475.761501  | 263.830130    | 2.58%   | 0.00%        
+    l1i_cache:u        | 173771.646195 | 180465.961912 | 6694.315717   | 3.85%   | 0.00%        
+    l1i_cache_refill:u | 6.174559      | 0.986305      | -5.188254     | -84.03% | 74.03%       
+    l1i_tlb:u          | 193803.912202 | 180465.961912 | -13337.950289 | -6.88%  | 0.00%        
+    l1i_tlb_refill:u   | 0.058164      | 0.051603      | -0.006561     | -0.66%  | 0.07%        
+    l2i_cache:u        | 5.908142      | 0.985467      | -4.922675     | -83.32% | 73.32%       
+    l2i_cache_refill:u | 1.304290      | 0.844484      | -0.459805     | -35.25% | 25.25%       
+    l2i_tlb:u          | 0.116802      | 0.082265      | -0.034537     | -3.45%  | 2.29%        
+    l2i_tlb_refill:u   | 0.020696      | 0.016979      | -0.003716     | -0.37%  | 0.16%        
+    l1d_cache:u        | 115201.462999 | 114110.371377 | -1091.091621  | -0.95%  | 0.00%        
+    l1d_cache_refill:u | 28296.347325  | 31438.886931  | 3142.539606   | 11.11%  | 1.11%        
+    l1d_tlb:u          | 215284.165925 | 213116.566479 | -2167.599446  | -1.01%  | 0.00%        
+    l1d_tlb_refill:u   | 32918.538870  | 32184.174264  | -734.364606   | -2.23%  | 0.00%        
+    l2d_cache:u        | 176049.182674 | 175871.221485 | -177.961189   | -0.10%  | 0.00%        
+    l2d_cache_refill:u | 69240.806534  | 70241.872789  | 1001.066255   | 1.45%   | 0.00%        
+    l2d_tlb:u          | 33196.625872  | 32191.880145  | -1004.745727  | -3.03%  | 0.00%        
+    l2d_tlb_refill:u   | 31864.054571  | 31380.740762  | -483.313809   | -1.52%  | 0.00%        
+    ll_cache:u         | 68901.105662  | 69561.424975  | 660.319313    | 0.96%   | 0.00%        
+    ll_cache_miss:u    | 70056.331281  | 64361.623346  | -5694.707935  | -8.13%  | 0.00%        
+

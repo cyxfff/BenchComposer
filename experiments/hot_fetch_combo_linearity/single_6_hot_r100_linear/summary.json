@@ -1,0 +1,16 @@
+{
+  "results": [
+    {
+      "trial": 1,
+      "status": "ok",
+      "module_count": 6,
+      "large_repeat_count": 0,
+      "max_abs_rel_error": 301.23450817783925,
+      "mean_abs_rel_error": 40.75102712110816,
+      "stable_max_abs_rel_error": 5.60975613745545,
+      "stable_mean_abs_rel_error": 1.3199336624622502,
+      "elapsed_seconds": 2.6972477547824383,
+      "error": ""
+    }
+  ]
+}

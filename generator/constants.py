@@ -7,15 +7,15 @@ if __package__ in (None, ""):
     PROJECT_ROOT = Path(__file__).resolve().parents[1]
     if str(PROJECT_ROOT) not in sys.path:
         sys.path.insert(0, str(PROJECT_ROOT))
-    from modules.manager import SynthesisModuleManager
-    from modules.mixed_region import MixedRegionBuilder
+    from generator.modules.manager import SynthesisModuleManager
+    from generator.modules.mixed_region import MixedRegionBuilder
 else:
     try:
-        from ..modules.manager import SynthesisModuleManager
-        from ..modules.mixed_region import MixedRegionBuilder
+        from .modules.manager import SynthesisModuleManager
+        from .modules.mixed_region import MixedRegionBuilder
     except ImportError:
-        from modules.manager import SynthesisModuleManager
-        from modules.mixed_region import MixedRegionBuilder
+        from generator.modules.manager import SynthesisModuleManager
+        from generator.modules.mixed_region import MixedRegionBuilder
 
 
 MODULES = SynthesisModuleManager()

@@ -14,9 +14,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config.profiles import build_knobs
-from config.run_config import DEFAULT_RUN_CONFIG, load_run_config, run_config_section
-from runtime.benchmark import calc_derived, format_value, parse_perf_stat, unique_event_list
+from generator.config.profiles import build_knobs
+from generator.config.run_config import DEFAULT_RUN_CONFIG, load_run_config, run_config_section
+from generator.benchmark import calc_derived, format_value, parse_perf_stat, unique_event_list
 
 
 def parse_args():
@@ -24,7 +24,7 @@ def parse_args():
     parser.add_argument(
         "--config",
         default=str(DEFAULT_RUN_CONFIG),
-        help="Workflow config TOML. Defaults to config/run_config.toml.",
+        help="Workflow config TOML. Defaults to generator/config/run_config.toml.",
     )
     return parser.parse_args()
 

@@ -9,13 +9,14 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config import METRIC_KEYS, build_base_cfg, build_knobs, flatten_cfg
-from config.run_config import DEFAULT_RUN_CONFIG, load_run_config, optional_int, optional_str, run_config_section
-from suites.case_lookup import build_case_index, flatten_cases, resolve_cases
-from suites.definitions import RANDOM_COMBO_SUITE, SAFE_RANDOM_COMBO_SUITE
-from suites.runner import apply_suite_defaults, build_combined_cfg, build_single_cfg
+from generator.config import METRIC_KEYS, build_base_cfg, build_knobs, flatten_cfg
+from generator.config.run_config import DEFAULT_RUN_CONFIG, load_run_config, optional_int, optional_str, run_config_section
+from module_runs.case_lookup import build_case_index, flatten_cases, resolve_cases
+from module_runs.labels import case_label
+from module_runs.definitions import RANDOM_COMBO_SUITE, SAFE_RANDOM_COMBO_SUITE
+from module_runs.runner import apply_suite_defaults, build_combined_cfg, build_single_cfg
 from generator.pipeline import generate_from_flat_cfg
-from runtime.benchmark import run_one, write_csv_row
+from generator.benchmark import run_one, write_csv_row
 
 
 # Edit these defaults for the common "open file, change one string, run script"
@@ -46,7 +47,7 @@ def parse_args():
     parser.add_argument(
         "--config",
         default=str(DEFAULT_RUN_CONFIG),
-        help="Workflow config TOML. Defaults to config/run_config.toml.",
+        help="Workflow config TOML. Defaults to generator/config/run_config.toml.",
     )
     parser.add_argument(
         "--labels-file",

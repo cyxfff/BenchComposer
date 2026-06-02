@@ -1,0 +1,67 @@
+===== round 1/1 =====
+===== perf group =====
+group_index=1
+iters=1
+cpu_core=0
+events=cpu-cycles:u,instructions:u,br_retired:u,br_mis_pred:u,l1i_cache:u,l1i_cache_refill:u,l1i_tlb:u,l1i_tlb_refill:u,l2i_cache:u,l2i_cache_refill:u,l2i_tlb:u,l2i_tlb_refill:u
+
+ Performance counter stats for process id '3508451':
+
+            680233      cpu-cycles:u                                                
+            712687      instructions:u            #    1.05  insn per cycle         
+            137331      br_retired:u                                                
+               480      br_mis_pred:u                                               
+             99190      l1i_cache:u                                                 
+              1312      l1i_cache_refill:u                                          
+             99190      l1i_tlb:u                                                   
+                88      l1i_tlb_refill:u                                            
+              1312      l2i_cache:u                                                 
+              1028      l2i_cache_refill:u                                          
+               153      l2i_tlb:u                                                   
+                28      l2i_tlb_refill:u                                            
+
+       1.001084626 seconds time elapsed
+
+PROXYBENCH_READY
+template_done template=T1 module=hot_region_loop reps=100 seconds=0.000012140
+template_done template=T2 module=hot_region_loop reps=100 seconds=0.000043551
+template_done template=T3 module=hot_region_loop reps=100 seconds=0.000082810
+template_done template=T4 module=hot_region_loop reps=100 seconds=0.000012520
+template_done template=T5 module=hot_region_loop reps=100 seconds=0.000069310
+template_done template=T6 module=hot_region_loop reps=100 seconds=0.000012521
+completed_iters=1
+bench_seconds=0.000326143
+
+===== perf group =====
+group_index=2
+iters=1
+cpu_core=0
+events=cpu-cycles:u,instructions:u,l1d_cache:u,l1d_cache_refill:u,l1d_tlb:u,l1d_tlb_refill:u,l2d_cache:u,l2d_cache_refill:u,l2d_tlb:u,l2d_tlb_refill:u,ll_cache:u,ll_cache_miss:u
+
+ Performance counter stats for process id '3508519':
+
+            693735      cpu-cycles:u                                                
+            712968      instructions:u            #    1.03  insn per cycle         
+             71393      l1d_cache:u                                                 
+              3125      l1d_cache_refill:u                                          
+             74666      l1d_tlb:u                                                   
+               619      l1d_tlb_refill:u                                            
+             96062      l2d_cache:u                                                 
+             16170      l2d_cache_refill:u                                          
+               657      l2d_tlb:u                                                   
+                52      l2d_tlb_refill:u                                            
+             15076      ll_cache:u                                                  
+              1568      ll_cache_miss:u                                             
+
+       1.001077066 seconds time elapsed
+
+PROXYBENCH_READY
+template_done template=T1 module=hot_region_loop reps=100 seconds=0.000012180
+template_done template=T2 module=hot_region_loop reps=100 seconds=0.000043700
+template_done template=T3 module=hot_region_loop reps=100 seconds=0.000091961
+template_done template=T4 module=hot_region_loop reps=100 seconds=0.000012110
+template_done template=T5 module=hot_region_loop reps=100 seconds=0.000072200
+template_done template=T6 module=hot_region_loop reps=100 seconds=0.000011920
+completed_iters=1
+bench_seconds=0.000335683
+
