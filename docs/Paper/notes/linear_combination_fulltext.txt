@@ -1,0 +1,522 @@
+A Linear Combination-based Method to
+Construct Proxy Benchmarks for Big Data
+Workloads
+Yikang Yang1,2, Lei Wang1,2, and Jianfeng Zhan1,2
+1 Institute of Computing Technology, Chinese Academic of Science {yangyikang23s,wanglei_2011,zhanjianfeng}@ict.ac.cn 2 University of Chinese Academy of Sciences, China
+Abstract. During the early stages of CPU design, benchmarks can only run on simulators to evaluate CPU performance. However, most big data component benchmarks are too huge at the code size scale, which causes them to be unable to finish running on simulators at an acceptable time cost, as running on the simulators requires more than 100X-1000X time consumed than running on the physical platform. Moreover, big data benchmarks usually need complex software stacks to support their running, which is hard to be ported on the simulators. Proxy benchmarks, without long running times and complex software stacks, have the same micro-architectural metrics as real benchmarks, which means they can represent real benchmarks’ micro-architectural characteristics. Therefore, proxy benchmarks can replace real benchmarks to run on simulators to evaluate the CPU performance. The biggest challenge is how to guarantee that the proxy benchmarks have exactly the same micro-architectural metrics as real benchmarks when the number of micro-architectural metrics is very large. To deal with this challenge, we propose a linear combination-based proxy benchmark generation methodology that transforms this problem into solving a linear equation system. We also design the corresponding algorithms to ensure the linear equation is astringency, which means that although sometimes the linear equation system doesn’t have a unique solution, the algorithm can find the best solution by the non-negative least square method. We generate fifteen proxy benchmarks and evaluate their running time and accuracy in comparison to the corresponding real benchmarks for Mysql and RockDB. On the typical Intel Xeon platform, the average running time is 1.62 seconds, and the average accuracy of every microarchitectural metric is over 92%, while the longest running time of real benchmarks is nearly 4 hours. We also conduct two case studies that demonstrate that our proxy benchmarks are consistent with real benchmarks both before and after prefetch or Hyper-Threading is turned on.
+Keywords: Micro-architectural metrics · Proxy benchmark · Linear combination.
+arXiv:2309.10281v1 [cs.PF] 19 Sep 2023
+
+
+2 Y. Yang, L. Wang et al.
+1 Introduction
+In recent years, big data systems, including traditional relational databases, non-relational databases, and distributed data management systems, have been making an increasingly significant contribution to the development of economy [1,2,3,4]. The CPU requires more advanced designs to enhance performance, while benchmarks are important tools for evaluating CPU performance. Compared to traditional benchmarks like SPECCPU [5] and PARSEC [6], big data benchmarks like CloudSuite [7] and BigDataBench [8,9,10] can provide a more accurate evaluation of the CPU performance in processing big data tasks. During the early stages of CPU design, the validity and effectiveness of many designs have to be verified on simulators due to the heavy cost of designing and implementing a CPU system. However, big data benchmarks can not run on simulators because of prohibitively heavy time costs and the lack of supporting complex software stacks on the CPU simulators. Proxy benchmarks are workloads used to replace real benchmarks for evaluating CPU performance. Compared to real big data benchmarks, proxy benchmarks have a short running time and don’t need to port complex software stacks on simulators. Moreover, they have the same micro-architectural metrics as real big data benchmarks, which means they can represent real benchmarks’ microarchitectural characteristics. Han et al. propose Cloudmix [11] to construct proxy benchmarks for cloud systems, but these proxy benchmarks don’t have similar metrics in cache behavior, branch prediction, and instruction mix. Panda et al. propose PerfProx [12] methodology to construct proxy benchmarks for database applications, but these proxy benchmarks don’t align real benchmarks’ microarchitectural metrics directly, which means there are gaps with real benchmarks in terms of micro-architectural metrics. Gao et al. propose a data motif-based proxy benchmark generation methodology [13,14], but this methodology requires the source codes of real benchmarks, which are sometimes not available. The biggest challenge for constructing proxy benchmarks is how to guarantee the proxy benchmarks have exactly the same micro-architectural metrics as real benchmarks when the number of micro-architectural metrics is very large. Because there are correlations between the metrics, they can mutually influence each other, making it difficult to align them simultaneously. Previous work primarily focused on aligning small-scale metrics, and there is no previous work addressing the alignment of large-scale metrics. We propose a linear combinationbased proxy benchmark generation methodology to deal with the challenge. Our contributions are three-fold as follows:
+• We propose a linear combination-based proxy benchmarks generation methodology that transforms the problem of constructing a proxy benchmark into solving a linear equation system by a non-negative least square method. This methodology can easily be expanded by just adding some equations into the system to deal with large-scale metrics. • We generate fifteen proxy benchmarks for real big data benchmarks. The evaluation results demonstrate that the average accuracy of each micro
+
+
+Linear Combination-based Proxy Benchmark Construction Method 3
+architectural metric is over 92% while the average running time is 1.62 seconds. • We use the fifteen proxy benchmarks to conduct two case studies, which demonstrate that our proxy benchmarks are consistent with real benchmarks both before and after prefetch or Hyper-Threading is turned on.
+The rest of this paper is organized as follows. Section 2 provides the proxy benchmark generation methodology. Section 3 conducts evaluations for proxy benchmarks. Section 4 presents two case studies for micro-architecture configuration settings. Section 5 discusses the related work. Section 6 draws conclusions.
+2 Proxy Benchmark Generation Methodology
+2.1 Problem Description
+Proxy benchmarks constructed must have the same micro-architectural metrics as real benchmarks, while the metrics are listed in Table 1. The metrics can be divided into five categories, including processor performance, branch prediction, cache behavior, TLB behavior, and instruction mix. Perf [15,16], a hardware event counter, is used by us to collect these metrics. Because there are strong correlations between these metrics and their number is high, they can mutually influence each other, making it difficult to align them simultaneously. Except for the requirement of micro-architectural metrics, proxy benchmarks must have short running time and don’t need complex software stacks.
+Table 1. Micro-architectural Metrics
+Category Metric Name Description Processor Performance CPI cycles per instruction Branch Prediction Branch Miss Branch misprediction rate
+Cache Behavior
+L1 DCache Miss L1 data cache miss rate L1 ICache Miss L1 instruction cache miss rate L2 Cache Miss L2 cache miss rate L3 Cache Miss L3 cache miss rate TLB Behavior DTLB Miss data TLB miss rate
+ITLB Miss instruction TLB miss rate Instruction Mix Instruction ratios Ratios of load, store, branch, floating point,
+integer and vector instructions
+We propose a linear combination-based proxy benchmark generation methodology illustrated in Fig. 1. Firstly, we measure the micro-architectural metrics of each real big data benchmark. These metrics will serve as the target metrics for our proxy benchmarks. Next, we select appropriate program fragments —basic blocks from the basic block set based on the target metrics. Finally, we combine these selected basic blocks linearly to construct proxy benchmarks. To reduce
+
+
+4 Y. Yang, L. Wang et al.
+the gap between the real benchmarks and the proxy benchmarks, we adjust the execution times of each basic block in multiple rounds of iteration. This process ensures that the proxy benchmark closely resembles the real benchmark in terms of micro-architectural metrics.
+Arithmetic Instruction
+Branch Prediction
+Access Function
+Access Memory
+Construct and Measure Basic Blocks
+Measure Real Benchmarks
+db_bench
+Sysbench
+MySQLslap
+Select Basic Blocks
+Basic Blocks with Known Metrics
+Target Metrics
+Selected Basic Blocks
+Construct Proxy Benchmarks
+Target Metrics
+Theoretical Calculation of Basic Blocks’ Execution Times
+Construct Proxy Benchmarks by Combining Basic Blocks Linearly
+Measure the Error of Proxy Benchmarks
+12
+3
+4 56
+Fig. 1. Proxy Benchmark Generation Methodology.
+2.2 Basic Block
+We define a basic block as a program fragment consisting of a specific series of assembly instructions, while their structures can be divided into interior and exterior. The exterior is a loop, which can control the execution times of the basic block by changing the number of iterations. The interior structure is composed of a series of specific instructions, which determines the micro-architectural metrics of the basic block. Fig. 2 presents an example of a basic block, in which the interior comprises several add instructions, and the exterior structure controls it to execute 300,000 times. Based on the differences in the interior instruction series, we have constructed a total of four distinct types of basic blocks.
+movl $3000000, %r13d .L0_B: addl $0, %eax addl $0, %ebx addl $0, %ecx addl $0, %edx ... subl $1, %r13d je .L0_E jmp .L0_B .L0_E:
+1 2 3 4 5 6 7 8 9 10 11
+Fig. 2. Example of Basic Block.
+
+
+Linear Combination-based Proxy Benchmark Construction Method 5
+Memory Access Basic Block. This kind of basic block primarily focuses on accessing memory at a fixed distance. The fixed distance between two adjacent memory accesses is denoted as STRIDE. An increase in STRIDE can result in a decrease in spatial locality, leading to higher miss rates in L1 DCache and DTLB. Furthermore, the increased miss rates in L1 DCache can potentially impact the miss rates of L2 Cache and L3 Cache. Therefore, by adjusting the STRIDE value, we can construct a set of access memory basic blocks with varying miss rates in L1 DCache, L2 Cache, L3 Cache, and DTLB. Access Function Basic Block. This kind of basic block focuses on accessing functions at a fixed distance. These functions have different addresses and are arranged sequentially in memory. The fixed distance between two adjacent function accesses is denoted as STRIDE. A larger STRIDE value weakens the temporal locality, resulting in increased miss rates in L1 ICache and ITLB. The increased miss rates in L1 ICache can potentially impact the miss rates of L2 Cache and L3 Cache. Therefore, by adjusting the STRIDE value, we can construct a set of access function basic blocks with varying miss rates in L1 ICache, L2 Cache, L3 Cache, and ITLB. Branch Prediction Basic Block. This kind of basic block utilizes a random number and a threshold value for branch prediction. It will generate a random number R between 0 and 1024 and compares R with a pre-set THRESHOLD. If R is bigger than THRESHOLD, a branch jump will happen; otherwise, it will not. As THRESHOLD approaches 512 (half of 1024), the branch jump becomes more random, making branch prediction more difficult and increasing the branch misprediction rate. By adjusting THRESHOLD, we can create a set of branch prediction basic blocks with a wide distribution of branch misprediction rates. Arithmetic Instruction Basic Block. The interiors of these basic blocks primarily consist of various arithmetic instructions. These basic blocks are designed to showcase the differences in execution speeds among different arithmetic instructions. Specifically, add and sub instructions are typically faster, mul instructions are slower, and div instructions are the slowest. By designing a set of basic arithmetic instruction blocks with different combinations and sequences of these instructions, we can create basic blocks with varying Cycles Per Instruction (CPI) values.
+2.3 Linear Combination Method
+We generate proxy benchmarks by linearly combining basic blocks. The linear combination involves both connection and scaling, with their definitions stated as Definition 1 and Definition 2.
+Definition 1. Connection refers to the act of linking two program fragments in a specific order. If we denote the higher-order program fragment as P1 and another P2, we will represent the connected program fragment as P1 + P2.
+Definition 2. Scaling refers to altering the execution times of a basic block. If
+a basic block P is scaled by k times to create a modified basic block P ′ , we will
+use k · P to represent P ′
+
+
+6 Y. Yang, L. Wang et al.
+During the execution of every program, various hardware events will occur on the microprocessor, including the misses and accesses of Cache at all levels, the misses and accesses of DTLB and ITLB, the branch predictions and the branch mispredictions, etc. If we use f (P ) to represent the number of times a hardware event f occurs during the execution of program P , then Equation (1) and Equation (2) will hold true under ideal conditions.
+f (P1 + P2) = f (P1) + f (P2) (1)
+f (k · P ) = k · f (P ) (2)
+Therefore, as Fig. 3 describes, when two basic blocks are connected together, the occurrence times of each hardware event will equal the original sum, and when a basic block is scaled by 2 times, the occurrence times of each hardware event will double.
+scale
+P1
+Instructions: 15000 L1-DCache misses: 140 L1-DCache accesses: 1200
+2 ∙ P1
+P2
+P1 + P2
+Instructions: 10000 L1-DCache misses: 100 L1-DCache accesses: 1000
+Instructions: 5000 L1-DCache misses: 40 L1-DCache accesses: 200
+Instructions: 20000 L1-DCache misses: 200 L1-DCache accesses: 2000
+connection
+Fig. 3. Explanation of Linear Combination.
+We measure the occurrence times of all hardware events by running all basic blocks N0(N0 = 107) times. For a proxy benchmark, we construct it with basic blocks P1, P2, .., Pm and denote the execution times of the kth basic block as Nk. During the execution of the proxy benchmark, for a hardware event f , it
+will occur Pm
+j=1 f (Pj ) · Nj
+N0
+times. Additionally, every micro-architectural metric
+can be calculated using the quotient of two hardware events. For example, the miss rate of L1 DCache can be calculated by dividing the L1 DCache misses by the L1 DCache accesses. Similarly, CPI can be calculated by dividing the total cycles by the total number of instructions. That means we can predict our proxy benchmark’s micro-architectural metrics if we know the execution times of each basic block. In order to make the proxy benchmark’s micro-architectural metrics closely match those of the real benchmark and also ensure that the proxy benchmark’s running time stays within the specified limit, we need to determine appropriate values for N1,...,Nm that satisfy the constraints of the Equation System (3). Within Equation System (3), the first equation represents multiple equations. In this equation, metrici refers to the ith target micro-architectural metric, which
+
+
+Linear Combination-based Proxy Benchmark Construction Method 7
+is calculated as the quotient of f i
+A and f i
+B. If we hope proxy and real benchmarks have more same micro-architectural metrics, we just need to add more equations into Equation System (3), which is very simple. Just by adding equations, our method can deal with the problem that the micro-architectural metric set is huge.
+
+        
+        
+Pm
+j=1 f i
+A(Pj ) · Nj
+N0
+Pm
+j=1 f i
+B(Pj ) · Nj
+N0
+= metrici, i = 1, 2, ..., q
+m
+X
+j=1
+instructions(Pj) · Nj
+N0
+= ins1
+(3)
+The last equation in Equation System (3) is used to limit the total number of instructions in the proxy benchmark, and ins1 represents the total number of instructions in the proxy benchmark. Equation System (3) can be easily transformed into a linear equation system. Although sometimes the linear equation system doesn’t have a unique solution, we can always find the best solution by a non-negative least square method. After that, we can construct a proxy benchmark that meets micro-architectural metrics and time limit requirements in theory.
+2.4 Algorithm Flow
+In the process of constructing a proxy benchmark, many basic blocks are redundant. With the number of basic blocks increasing, the mutual influences between them become stronger. Therefore, it’s necessary to select a suitable set of basic blocks before formally constructing a proxy benchmark. For a proxy benchmark, we initially consider using all basic blocks to construct and solve the Equation System (3). As a result, some of the basic blocks will have zero execution times, while others will not. It is the latter that we are interested in. The linear combination method described in 2.3 allows us to theoretically construct a proxy benchmark that meets the micro-architectural metrics and time limit requirements. However, in practice, the proxy benchmark may not meet the metric requirements when it actually runs. This can be attributed to several factors, including the mutual influences between the basic blocks, the error of measuring tools, the instability of the system environment, etc. We conduct multiple rounds of iteration on the proxy benchmark. During each round, we run the proxy benchmark, measure micro-architectural metrics, and increase the execution times of each basic block based on the measurement results. The algorithm used for this process is provided in Algorithm 1. In Equation System (4), f i
+A and f i
+B represent the occurrence times of hardware events
+of the previous round’s proxy benchmark, while f i
+A(Pj) and f i
+B(Pj) remain the same meaning as Equation (3). Additionally, we utilize ∆Nk to denote the increase in execution times of the kth basic block in the present round. ∆ins represents the total increase of instructions in this round, and the left variables
+
+
+8 Y. Yang, L. Wang et al.
+remain the same meaning as Equation System (3). Equation System (4) can be easily transformed into a linear system, and we can also find its best solution by the non-negative least square method and ensure the linear equation is astringent.
+Algorithm 1 Align
+Require: The picked basic block set B, target metrics, the number of instructions of the first round’s proxy benchmark ins1 Ensure: The proxy benchmark P B (N1, N2, ..., Np) ← solve the Equation System (3) PB ← construct a proxy benchmark according to (N1, N2, ..., Np) run P B and measure its hardware events’ occurrence times for epoch ← 2 to 10 do
+∆ins ← instructions × 0.2 // instructions is the number of instructions of the last round’s proxy benchmark (∆N1, ∆N2, ..., ∆Np) ← solve the Equation System (4) (N1, N2, ..., Np) ← (N1 + ∆N1, N2 + ∆N2, ..., Np + ∆Np)
+PB ← construct the proxy benchmark according to (N1, N2, ..., Np) run P B and measure its hardware events’ occurrence times end for return P B
+
+        
+        
+fi
+A + Pm
+j=1 f i
+A(Pj ) · ∆Nj
+N0
+fi
+B + Pm
+j=1 f i
+B(Pj ) · ∆Nj
+N0
+= metrici, i = 1, 2, 3..., q
+m
+X
+j=1
+instructions(Pj) · ∆Nk
+N0
+= ∆ins
+(4)
+3 Evaluation
+In this section, we assess the effectiveness of our proxy benchmark generation methodology. Many database systems are equipped with stress testing tools, such as db_bench in RocksDB, Sysbench, and MySQLslap in MySQL. We use these tools to obtain some real benchmarks as listed in Table 2. By employing our methodology, we generate fifteen proxy benchmarks. Subsequently, we measure the accuracy of their micro-architectural metrics as well as their running time.
+3.1 Experiment Setups
+We use a Linux server to conduct our experiments. This server is equipped with two Intel Xeon E5645 processors, each having six physical cores. The operation system is CentOS 6.10 with the Linux kernel version 3.11.40. The server
+
+
+Linear Combination-based Proxy Benchmark Construction Method 9
+Table 2. Real Benchmarks
+Benchmark Tool Workloads db_bench fillrandom, compact, readrandom
+Sysbench
+oltp_delete, oltp_insert, oltp_point_select, oltp_read_only, oltp_read_write, oltp_write_only, oltp_update_non_index, oltp_update_index, select_random_points, select_random_ranges MySQLslap normal, partition
+has a total memory of 32GB. The total bandwidth is 72 bits, while the data bandwidth is 64 bits. We use GCC 5.4.0 to compile our proxy benchmarks, and all GCC configurations are set to default.
+3.2 Accuracy
+Equation (5) is used to compute the accuracy for each metric in Table 1. M etricR represents the metric value of the real benchmark, and M etricP represents the metric value of the proxy benchmark. The overall accuracy for a category of metrics is represented by the lowest accuracy among them.
+Accuracy(M etricR, M etricP ) = 1 − | M etricR − M etricP
+M etricR
+| (5)
+1 2 3 4 5 6 7 8 9 10 Round
+0.75
+0.80
+0.85
+0.90
+0.95
+1.00
+Accuracy
+L1 DCache Miss L1 ICache Miss L2 Cache Miss L3 Cache Miss DTLB Miss ITLB Miss Branch Miss
+load ratio store ratio branch ratio integer ratio floating point ratio vector ratio CPI
+Fig. 4. A Sample of Constructing Proxy Benchmark.
+To construct the proxy benchmark for each real benchmark, we follow the method described in 2.3, which involves a 10-round iteration. In the first round,
+
+
+10 Y. Yang, L. Wang et al.
+we create a proxy benchmark containing 0.5 billion instructions. In each subsequent round, the number of instructions is increased by 20% to correct any metric errors. After 10 rounds of iteration, we obtain the proxy benchmark we require. Fig. 4 provides a sample of this process. In the 10th round, the accuracy of every metric is over 95%.
+fillrandomcompact
+readrandooltmp_deleotletp_insert
+oltp_point_select
+oltp_read_only
+oltp_read_write
+oltp_update_index
+oltp_update_non_index
+oltp_write_only
+select_random_points
+select_random_ranges normalpartition
+0.86
+0.88
+0.90
+0.92
+0.94
+0.96
+0.98
+1.00
+Accuracy
+Processor Performance Branch Predictions Cache Behavior TLB Behavior Instruction Mix
+Fig. 5. Accuracy of All Proxy Benchmarks.
+Processor Performance Accuracy. Fig. 5 displays the processor performance accuracy of our proxy benchmarks compared to real benchmarks. The lowest accuracy is 92.6%, while the average accuracy is 98.4%. These results prove that our proxy benchmarks closely resemble the corresponding real benchmarks in terms of processor performance. Branch Prediction. Fig. 5 shows the branch prediction accuracy of our proxy benchmarks. The minimal accuracy is 92.7% belonging to ’readrandom’ real benchmark. The average accuracy is 97.3%. Cache Behavior. Our proxy benchmarks’ cache behavior accuracy can be observed from Fig. 5. The lowest accuracy is 85.9%, and the average accuracy is 92.7%. It’s worth noting that more than half of the proxy benchmarks exhibit an accuracy over 90%. TLB Behavior. According to Fig. 5, the minimal accuracy observed in TLB behavior is 92.5%, and the average accuracy is 96.5%. It is important to note that the majority of the proxy benchmarks demonstrate an accuracy of over 95%. Instruction Mix. In terms of instruction mix, according to Fig. 5, the minimal accuracy observed is 90.6%, and the average accuracy is 97.0%. Most of them have a higher instruction mix accuracy than 95%. Our proxy benchmarks have similar instruction structures to corresponding real benchmarks.
+
+
+Linear Combination-based Proxy Benchmark Construction Method 11
+From the perspectives of metrics, we can conclude that our proxy benchmarks exhibit similar characteristics to the corresponding real benchmarks.
+3.3 Running Time
+We measure the running time of fifteen proxy benchmarks, and the results are displayed in Fig. 6. It can be observed that the running time of each db_bench proxy benchmark is below 1 second, and the running time of each proxy benchmark is below 3 seconds. The average running time of these proxy benchmarks is just 1.62 seconds.
+fillrandom
+readrandomcompact
+oltp_read_only
+oltp_insert
+oltp_update_non_index
+select_random_ranges
+oltp_read_write
+oltp_delete
+select_random_points
+oltp_write_only
+oltp_point_select
+oltp_update_index normalpartition
+0.0
+0.5
+1.0
+1.5
+2.0
+2.5
+3.0
+Running Time/s
+Fig. 6. Running Time of Proxy benchmarks.
+3.4 Summary
+The average accuracy of every micro-architectural metric between the proxy benchmark and the real benchmark is over 92%, which proves that our proxy benchmarks have almost the same micro-architectural characteristics as real benchmarks. Moreover, the average running time of the proxy benchmarks is just 1.62 seconds. Therefore, our proxy benchmark methodology is valid and effective for the micro-architectural metrics.
+4 Case Studies
+In this section, we conduct two use case studies to assess the consistency between real and proxy benchmarks in terms of micro-architectural metrics across different configurations. We will evaluate them from the following perspectives: 1) can proxy and real benchmarks keep consistent when prefetch is enabled? 2) can proxy and real benchmarks keep consistent when Hyper-Threading is enabled? To perform these evaluations, we will modify the configurations of our machine. We will rerun both our real benchmarks and proxy benchmarks and measure their respectively micro-architectural metrics. The correlation coefficient
+
+
+12 Y. Yang, L. Wang et al.
+will be calculated using Equation (6), while the average error will be calculated using Equation (7). Here, x represents the micro-architectural metric of the real benchmarks, while y represents the metric of corresponding proxy benchmarks.
+ρ(x, y) =
+pPn
+i=1(xi − x)(yi − y)
+pPn
+i=1(xi − x)2 Pn
+i=1(yi − y)2 (6)
+error(x, y) =
+Pn
+i=1 | yi − xi
+xi
+|
+n (7)
+4.1 Prefetch Strategy Setting
+Prefetch is a strategy employed by the CPU to fetch data from memory into the cache in advance. The decision to use prefetch can impact the cache behavior and, ultimately, the processor performance. We will focus on cache behavior and processor performance in this part. Fig. 7 and Fig. 8 present the micro-architectural metrics of real and proxy benchmarks when prefetch enabled. Fig. 7a presents the CPI of real benchmarks and corresponding proxy benchmarks. We observe that most of them exhibit similar CPI. Although the largest error can achieve 36%, the average error remains acceptable, just 7.5%. Moreover, the real benchmarks and proxy benchmarks display a high correlation(ρ=0.980). These results illustrate that the proxy benchmarks can retain the processor performance characteristic of the real benchmarks, even when prefetch is enabled.
+0
+1
+2
+CPI
+real proxy
+0
+20
+% Error
+=0.980
+(a) error
+0.00
+0.02
+0.04
+0.06
+Branch Miss
+0
+10
+% Error
+=0.989
+(b)
+0.000
+0.005
+0.010
+DTLB Miss
+20
+0
+20
+% Error
+=0.984
+(c)
+fillrandom compact
+readrandom
+oltp_delete
+oltp_insert
+oltp_point_select
+oltp_read_only
+oltp_read_write
+oltp_update_index
+oltp_update_non_index
+oltp_write_only
+select_random_points
+select_random_ranges normal
+partition
+0.000
+0.001
+0.002
+0.003
+ITLB Miss
+0
+50
+100
+% Error
+=0.999
+(d)
+Fig. 7. CPI, Branch Miss, DTLB Miss, ITLB Miss When Prefetch is enabled.
+Fig. 8a, Fig. 8b, Fig. 8c and Fig. 8d present the cache behavior of real and proxy benchmarks. The average errors are respectively 4.8%, 7.0%, 10.8%, 43.4%,
+
+
+Linear Combination-based Proxy Benchmark Construction Method 13
+and the correlation coefficients are respectively 0.986, 0.993, 0.820, 0.846. We can find that L1 DCache and ICache Miss both have small errors and strong correlations. The average errors of L2 and L3 Cache Miss are bigger, but they still keep correlation at a high level. We can conclude that our proxy benchmarks can retain the cache behavior characteristic of real benchmarks. For Branch Miss, DTLB Miss, and ITLB Miss, their average errors are respectively 5.26%, 8.5%, 14.4%, and their correlation coefficients are respectively 0.983, 0.984, 0.999.
+0.00
+0.02
+0.04
+0.06
+L1-DCache Miss
+real proxy
+10
+0
+% Error
+=0.986
+(a) error
+0.00
+0.05
+0.10
+0.15
+L1-ICache Miss
+0
+20
+40
+% Error
+=0.993
+(b)
+0.00
+0.25
+0.50
+0.75
+L2-Cache Miss
+20
+0
+20
+40
+% Error
+=0.820
+(c)
+fillrandom compact
+readrandom
+oltp_delete
+oltp_insert
+oltp_point_select
+oltp_read_only
+oltp_read_write
+oltp_update_index
+oltp_update_non_index
+oltp_write_only
+select_random_points
+select_random_ranges normal
+partition
+0.00
+0.05
+0.10
+0.15
+L3-Cache Miss
+50
+0
+50
+% Error
+=0.846
+(d)
+Fig. 8. Miss of L1 DCache, L1 ICache, L2 Cache, L3 Cache When Prefetch is enabled.
+4.2 Hyper-Threading Technology
+Hyper-Threading(HT) is Intel’s parallel computation technology. HT enhances the parallel computation performance of a CPU by offering two logical threads on one core. Fig. 9 and Fig. 10 present the metrics of real benchmarks and proxy benchmarks when running with HT enabled on the server. Fig. 9a compares the CPI between real benchmarks and proxy benchmarks. A strong correlation(ρ=0.876) is observed between the CPI of real and proxy benchmarks. However, there are significant gaps in some cases, such as select_random_ranges, which has an error of 31.4%. It can be observed that the CPI is quite close for the first three real benchmarks and proxy benchmarks but not for the others. This can be explained by the fact that only the first three real benchmarks are single-thread programs, while all proxy benchmarks are singlethread programs. Therefore, our proxy benchmarks can retain single-thread real benchmarks’ properties better. In addition to CPI, as shown in Fig. 9b, similar patterns can be observed in the results of Branch Miss. Branch Miss between the first three real benchmarks and proxy benchmarks are quite close. This may be due to the impact of frequent thread switches on branch prediction.
+
+
+14 Y. Yang, L. Wang et al.
+0
+1
+2
+3
+CPI
+real proxy
+20
+0
+20
+% Error
+=0.876
+(a) error
+0.00
+0.05
+0.10
+Branch Miss
+25
+0
+25
+50
+% Error
+=0.776
+(b)
+0.000
+0.005
+0.010
+0.015
+DTLB Miss
+40
+20
+0
+20
+% Error
+=0.921
+(c)
+fillrandom compact
+readrandom
+oltp_delete
+oltp_insert
+oltp_point_select
+oltp_read_only
+oltp_read_write
+oltp_update_index
+oltp_update_non_index
+oltp_write_only
+select_random_points
+select_random_ranges normal
+partition
+0.000
+0.002
+0.004
+ITLB Miss
+20
+0
+20
+% Error
+=0.982
+(d)
+Fig. 9. CPI, Branch Miss, DTLB Miss, ITLB Miss When HT is enabled.
+Fig. 10a, Fig. 10b, Fig. 9a and Fig. 9b prove proxy benchmarks retain real benchmarks’ properties well in L1 DCache, L1 ICache, DTLB and ITLB. The correlation coefficients are respectively 0.950, 0.982, 0.921, and 0.982. The average errors are respectively 10.2%, 7.4%, 21.8%, and 13.2%. The results of L2 Cache and L3 Cache are worse, while the average errors are 16.2% and 25.5%, and the correlation coefficients are 0.800 and 0.991.
+0.00
+0.02
+0.04
+0.06
+L1-DCache Miss
+real proxy
+20
+10
+0
+% Error
+=0.950
+(a) error
+0.00
+0.05
+0.10
+0.15
+L1-ICache Miss
+0
+20
+% Error
+=0.982
+(b)
+0.00
+0.25
+0.50
+0.75
+L2-Cache Miss
+0
+25
+50
+% Error
+=0.800
+(c)
+fillrandom compact
+readrandom
+oltp_delete
+oltp_insert
+oltp_point_select
+oltp_read_only
+oltp_read_write
+oltp_update_index
+oltp_update_non_index
+oltp_write_only
+select_random_points
+select_random_ranges normal
+partition
+0.0
+0.1
+0.2
+0.3
+L3-Cache Miss
+0
+50
+100
+% Error
+=0.991
+(d)
+Fig. 10. Miss of L1 DCache, L1 ICache, L2 Cache, L3 Cache When HT is enabled.
+When HT is enabled, the correlation coefficients of most micro-architectural metrics keep at a high level, which demonstrates that our proxy benchmarks can keep consistent with real benchmarks. For CPI and Branch Miss, the decrease in
+
+
+Linear Combination-based Proxy Benchmark Construction Method 15
+correlation can be attributed to our methodology’s shortcoming that the proxy benchmark can’t retain the real benchmark’s multi-thread characteristic well.
+4.3 Summary
+When prefetch or HT is enabled, most micro-architectural metrics’ correlation coefficients are high between real and proxy benchmarks. Therefore, the micro-architectural metrics of real and proxy benchmarks can keep consistent before and after prefetch or HT is enabled. This implies that our proxy benchmark methodology could be used for micro-architectural design evaluations.
+5 Related Work
+Many big data benchmarks have been proposed to evaluate big data system performance. Such as BigBench[17], TPC-DS[18], BigDataBench[8,9,10], CloudSuite[7], and YCSB[19]. However, it’s difficult for these benchmarks to run on simulators because of their complex software stacks and long running time. Reducing data size is an effective way to reduce running time for workloads. Keeton et al. successfully reduce workload running time by replacing complex queries with simple ones, thus reducing data size[20]. Shao et al. achieve similar goals by modifying queries, reducing the number of concurrent clients, and overall data size for DSS and OLTP workloads[21]. Barroso et al. and Ertvelde et al. opt for using partial datasets instead of the entire dataset[22,23], which also proved to be a viable method for reducing running time. Although these methods effectively reduce running time, they still depend on complex software stacks. Extracting workload segments is another popular way. [24,25,26] sample the instruction stream and fuse the sampled segments into new programs. Kernel benchmarks, consisting of a set of kernels extracted from real application [27], such as [28], are widely used in high-performance computing. SimPoint [29] method uses BBV [30] to select some basic blocks to represent the overall program. However, these methods also need the support of complex software stacks. The last way is to construct proxy benchmarks [11,12,13,14]. This method involves using small program segments to construct proxy benchmarks, which can then be used to replace the real benchmarks while can both reduce running time and get rid of complex software stacks.
+6 Conclusion
+In this paper, based on simple program fragments called basic blocks, we propose a novel proxy benchmark generation methodology. This methodology involves linearly combining basic blocks and adjusting their execution times through iteration to mimic real benchmarks. Our case studies also demonstrate that our proxy benchmarks are consistent with real benchmarks before and after prefetch or Hyper-Threading is turned on.
+
+
+16 Y. Yang, L. Wang et al.
+References
+1. Indrawan-Santiago, M.: Database research: Are we at a crossroad? Reflection on NoSQL. In: 2012 15th International Conference on Network-Based Information Systems. pp. 45–51. IEEE Computer Society (2012) 2. Boicea, A., Radulescu, F., Agapin, L.I.: MongoDB vs Oracle - database comparison. In: 2012 Third International Conference on Emerging Intelligent Data and Web Technologies. pp. 330–335. IEEE Computer Society (2012) 3. Pavlo, A., Paulson, E., Rasin, A., Abadi, D.J., DeWitt, D.J., Madden, S., Stonebraker, M.: A comparison of approaches to large-scale data analysis. In: Proceedings of the 2009 ACM SIGMOD International Conference on Management of Data. pp. 165–178. ACM (2009) 4. Li, Y., Manoharan, S.: A performance comparison of SQL and NoSQL databases. In: 2013 IEEE Pacific Rim Conference on Communications, Computers and Signal Processing (PACRIM). pp. 15–19. IEEE (2013) 5. SPECCPU2017: https://www.spec.org/cpu2017/ 6. Bienia, C.: Benchmarking modern multiprocessors. Princeton University (2011) 7. Ferdman, M., Adileh, A., Koçberber, Y.O., Volos, S., Alisafaee, M., Jevdjic, D., Kaynak, C., Popescu, A.D., Ailamaki, A., Falsafi, B.: Clearing the clouds: A study of emerging scale-out workloads on modern hardware. In: Proceedings of the 17th International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS). pp. 37–48. ACM (2012) 8. Gao, W., Zhan, J., Wang, L., Luo, C., Zheng, D., Wen, X., Ren, R., Zheng, C., He, X., Ye, H., et al.: BigDataBench: A scalable and unified big data and AI benchmark suite. arXiv preprint arXiv:1802.08254 (2018) 9. Gao, W., Zhu, Y., Jia, Z., Luo, C., Wang, L., Li, Z., Zhan, J., Qi, Y., He, Y., Gong, S., Li, X., Zhang, S., Qiu, B.: BigDataBench: A big data benchmark suite from web search engines. arXiv preprint arXiv:1307.0320 (2013) 10. Wang, L., Zhan, J., Luo, C., Zhu, Y., Yang, Q., He, Y., Gao, W., Jia, Z., Shi, Y., Zhang, S., Zheng, C., Lu, G., Zhan, K., Li, X., Qiu, B.: BigDataBench: A big data benchmark suite from internet services. In: 2014 IEEE 20th International Symposium on High Performance Computer Architecture (HPCA). pp. 488–499. IEEE Computer Society (2014) 11. Han, R., Zong, Z., Zhang, F., Vázquez-Poletti, J.L., Jia, Z., Wang, L.: Cloudmix: Generating diverse and reducible workloads for cloud systems. In: 2017 IEEE 10th International Conference on Cloud Computing (CLOUD). pp. 496–503. IEEE Computer Society (2017) 12. Panda, R., John, L.K.: Proxy benchmarks for emerging big-data workloads. In: Proceedings of the 26th International Conference on Parallel Architectures and Compilation Techniques (PACT). pp. 105–116. IEEE Computer Society (2017) 13. Gao, W., Zhan, J., Wang, L., Luo, C., Zheng, D., Tang, F., Xie, B., Zheng, C., Wen, X., He, X., Ye, H., Ren, R.: Data motifs: A lens towards fully understanding big data and AI workloads. In: Proceedings of the 27th International Conference on Parallel Architectures and Compilation Techniques (PACT). ACM (2018) 14. Gao, W., Zhan, J., Wang, L., Luo, C., Jia, Z., Zheng, D., Zheng, C., He, X., Ye, H., Wang, H., Ren, R.: Data motif-based proxy benchmarks for big data and AI workloads. In: Proceedings of the 2018 IEEE International Symposium on Workload Characterization (IISWC). pp. 48–58. IEEE Computer Society (2018) 15. Intel: https://perfmon-events.intel.com/ 16. Perf: https://perf.wiki.kernel.org/index.php/Main Page
+
+
+Linear Combination-based Proxy Benchmark Construction Method 17
+17. Ghazal, A., Rabl, T., Hu, M., Raab, F., Poess, M., Crolotte, A., Jacobsen, H.: BigBench: Towards an industry standard benchmark for big data analytics. In: Proceedings of the 2013 ACM SIGMOD International Conference on Management of Data. pp. 1197–1208. ACM (2013) 18. Pöss, M., Smith, B., Kollár, L., Larson, P.: TPC-DS, taking decision support benchmarking to the next level. In: Proceedings of the 2002 ACM SIGMOD International Conference on Management of Data. pp. 582–587. ACM (2002) 19. Dey, A., Fekete, A.D., Nambiar, R., Röhm, U.: YCSB+T: Benchmarking web-scale transactional databases. In: 2014 IEEE 30th International Conference on Data Engineering Workshops (ICDE). pp. 223–230. IEEE Computer Society (2014) 20. Keeton, K., Patterson, D.A.: Towards a simplified database workload for computer architecture evaluations. Workload Characterization for Computer System Design pp. 49–71 (2000) 21. Minglong, Ailamaki, A., Falsafi, B.: DBmbench: Fast and accurate database workload representation on modern microarchitecture. In: Proceedings of the 2005 Conference of the Centre for Advanced Studies on Collaborative Research. pp. 254–267. IBM (2005) 22. Barroso, L.A., Gharachorloo, K., Bugnion, E.: Memory system characterization of commercial workloads. In: Proceedings of the 25th Annual International Symposium on Computer Architecture. pp. 3–14. IEEE Computer Society (1998) 23. Ertvelde, L.V., Eeckhout, L.: Benchmark synthesis for architecture and compiler exploration. In: Proceedings of the 2010 IEEE International Symposium on Workload Characterization (IISWC). pp. 1–11. IEEE Computer Society (2010) 24. Conte, T.M., Hirsch, M.A., Menezes, K.N.: Reducing state loss for effective trace sampling of superscalar processors. In: 1996 International Conference on Computer Design (ICCD ’96), VLSI in Computers and Processors. pp. 468–477. IEEE Computer Society (1996) 25. Wunderlich, R.E., Wenisch, T.F., Falsafi, B., Hoe, J.C.: SMARTS: Accelerating microarchitecture simulation via rigorous statistical sampling. In: 30th International Symposium on Computer Architecture (ISCA). pp. 84–95. IEEE Computer Society (2003) 26. Lu, F., Joseph, R., Trajcevski, G., Liu, S.: Efficient parameter variation sampling for architecture simulations. In: Design, Automation and Test in Europe (DATE). pp. 1578–1583. IEEE (2011) 27. Hennessy, J.L., Patterson, D.A.: Computer Architecture - A Quantitative Approach, 5th Edition. Morgan Kaufmann (2012) 28. Bailey, D.H., Barszcz, E., Barton, J.T., Browning, D.S., Carter, R.L., Dagum, L., Fatoohi, R.A., Frederickson, P.O., Lasinski, T.A., Schreiber, R., Simon, H.D., Venkatakrishnan, V., Weeratunga, S.: The NAS parallel benchmarks. Int. J. High Perform. Comput. Appl. 5(3), 63–73 (1991) 29. Sherwood, T., Perelman, E., Hamerly, G., Calder, B.: Automatically characterizing large scale program behavior. In: Proceedings of the 10th International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS-X). pp. 45–57. ACM Press (2002) 30. Sherwood, T., Perelman, E., Calder, B.: Basic block distribution analysis to find periodic behavior and simulation points in applications. In: Proceedings of the 10th International Conference on Parallel Architectures and Compilation Techniques (PACT). pp. 3–14. IEEE Computer Society (2001)

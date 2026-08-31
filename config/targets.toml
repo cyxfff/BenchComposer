@@ -1,0 +1,14 @@
+schema_version = 1
+
+[targets.ohos_device]
+kind = "hdc"
+remote_workdir = "/data/local/tmp/benchcomposer"
+hdc_path = "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc"
+collector_kind = "hiperf"
+collector_command = "hiperf"
+taskset_command = "taskset"
+checksum_command = "sha256sum"
+timeout_command = "timeout"
+collector_start_grace_seconds = 0.2
+timeout_seconds = 120.0
+

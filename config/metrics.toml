@@ -1,0 +1,38 @@
+schema_version = 1
+
+[metrics.ohos_frontend]
+canonical_events = [
+  "cpu-cycles:u",
+  "instructions:u",
+  "br_retired:u",
+  "br_mis_pred:u",
+  "l1i_cache:u",
+  "l1i_cache_refill:u",
+  "l1i_tlb:u",
+  "l1i_tlb_refill:u",
+  "l2i_cache:u",
+  "l2i_cache_refill:u",
+  "l2i_tlb:u",
+  "l2i_tlb_refill:u",
+]
+event_groups = [
+  ["raw-cpu-cycles:u", "raw-instruction-retired:u", "raw-br-mis-pred:u", "raw-br-retired:u"],
+  ["raw-instruction-retired:u", "raw-l1-icache:u", "raw-l1-icache-refill:u", "raw-l2-icache:u", "raw-l2-icache-refill:u"],
+  ["raw-instruction-retired:u", "raw-l1-itlb:u", "raw-l1-itlb-refill:u", "raw-l2-itlb:u", "raw-l2-itlb-refill:u"],
+]
+normalize_to_event = "instructions:u"
+
+[metrics.ohos_frontend.event_aliases]
+"raw-cpu-cycles:u" = "cpu-cycles:u"
+"raw-instruction-retired:u" = "instructions:u"
+"raw-br-retired:u" = "br_retired:u"
+"raw-br-mis-pred:u" = "br_mis_pred:u"
+"raw-l1-icache:u" = "l1i_cache:u"
+"raw-l1-icache-refill:u" = "l1i_cache_refill:u"
+"raw-l2-icache:u" = "l2i_cache:u"
+"raw-l2-icache-refill:u" = "l2i_cache_refill:u"
+"raw-l1-itlb:u" = "l1i_tlb:u"
+"raw-l1-itlb-refill:u" = "l1i_tlb_refill:u"
+"raw-l2-itlb:u" = "l2i_tlb:u"
+"raw-l2-itlb-refill:u" = "l2i_tlb_refill:u"
+

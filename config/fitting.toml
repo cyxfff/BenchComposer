@@ -1,0 +1,96 @@
+schema_version = 2
+primary_count_mpki_threshold = 1.0
+count_scale_mpki_threshold = 0.5
+raw_vector_metrics = "auto"
+primary_metrics = "auto"
+secondary_metrics = "auto"
+
+[cleaning]
+enabled = false
+pareto_enabled = true
+pareto_max_checks_per_family = 20000
+cluster_enabled = true
+cosine_similarity_threshold = 0.995
+min_keep_per_family = 8
+
+[search]
+objective_mode = "f15"
+max_templates = 20
+top_k = 10
+candidate_pool_size = 1200
+candidate_pool_seed = 20260606
+pricing_time_limit_seconds = 60.0
+solve_time_limit_seconds = 300.0
+total_time_limit_seconds = 900.0
+mip_relative_gap = 0.05
+gate_tolerance = 0.15
+denominator_floor_fraction = 0.5
+instructions_tolerance = 0.05
+sparsity_lambda = 0.01
+diversity_jaccard_distance = 0.34
+maximum_repeat = 5000000
+repeat_upper_scale = 2.5
+counter_weight = 1.0
+rate_nontlb_weight = 6.0
+rate_tlb_weight = 1.5
+pki_weight = 1.0
+pki_itlb_weight = 0.3
+pki_dtlb_weight = 0.1
+rate_centering_weight = 1.0
+instruction_anchor_lower = 0.8
+instruction_anchor_upper = 3.0
+minimum_repeat = 100
+
+[metric_weights]
+
+[targets.gromacs_stmv_28m_np1]
+total_instructions = 11008347933
+
+[targets.gromacs_stmv_28m_np1.metrics]
+"instructions:u" = 11008347933
+"br_retired:u" = 2190096520
+"br_mis_pred:u" = 59341600
+"l1i_cache:u" = 3158846803
+"l1i_cache_refill:u" = 3045
+"l1i_tlb:u" = 3167600670
+"l1i_tlb_refill:u" = 418
+"l2i_cache:u" = 3339
+"l2i_cache_refill:u" = 3143
+"l2i_tlb:u" = 629
+"l2i_tlb_refill:u" = 422
+"l1d_cache:u" = 3512066480
+"l1d_cache_refill:u" = 30193969
+"l1d_tlb:u" = 3804604221
+"l1d_tlb_refill:u" = 19048941
+"l2d_cache:u" = 105199090
+"l2d_cache_refill:u" = 43336961
+"l2d_tlb:u" = 20565608
+"l2d_tlb_refill:u" = 6417505
+"ll_cache:u" = 41827026
+"ll_cache_miss:u" = 21547474
+
+[targets.nbnxm_mini_gromacs_100_44908620_29939080_44908656_14969540]
+total_instructions = 1817729153
+
+[targets.nbnxm_mini_gromacs_100_44908620_29939080_44908656_14969540.metrics]
+"instructions:u" = 1817729153
+"br_retired:u" = 217581583
+"br_mis_pred:u" = 1521235
+"l1i_cache:u" = 344660409
+"l1i_cache_refill:u" = 493031
+"l1i_tlb:u" = 345210946
+"l1i_tlb_refill:u" = 62308
+"l2i_cache:u" = 704012
+"l2i_cache_refill:u" = 67471
+"l2i_tlb:u" = 94152
+"l2i_tlb_refill:u" = 3314
+"l1d_cache:u" = 564106234
+"l1d_cache_refill:u" = 2043998
+"l1d_tlb:u" = 404293899
+"l1d_tlb_refill:u" = 1138439
+"l2d_cache:u" = 7502071
+"l2d_cache_refill:u" = 1088545
+"l2d_tlb:u" = 1337610
+"l2d_tlb_refill:u" = 19850
+"ll_cache:u" = 415395
+"ll_cache_miss:u" = 170007

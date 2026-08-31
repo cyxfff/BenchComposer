@@ -1,0 +1,66 @@
+schema_version = 1
+
+[build]
+toolchain_profile_id = "ohos_clang"
+output_subdir = "data_families"
+
+[benchmark]
+benchmark_id = "data_families"
+seed = 1337
+
+[[benchmark.modules]]
+instance_id = "m0"
+template_id = "linear_data"
+[benchmark.modules.instruction]
+family = "data_access_loop"
+iteration_count = 64
+[benchmark.modules.data]
+family = "linear_pointer_chain"
+page_count = 8
+nodes_per_page = 64
+
+[[benchmark.modules]]
+instance_id = "m1"
+template_id = "node_stride_data"
+[benchmark.modules.instruction]
+family = "data_access_loop"
+iteration_count = 64
+[benchmark.modules.data]
+family = "node_stride_pointer_chain"
+page_count = 8
+nodes_per_page = 64
+node_stride = 3
+
+[[benchmark.modules]]
+instance_id = "m2"
+template_id = "page_stride_data"
+[benchmark.modules.instruction]
+family = "data_access_loop"
+iteration_count = 64
+[benchmark.modules.data]
+family = "page_stride_pointer_chain"
+page_count = 8
+nodes_per_page = 64
+page_stride = 3
+
+[[benchmark.modules]]
+instance_id = "m3"
+template_id = "line_shuffle_data"
+[benchmark.modules.instruction]
+family = "data_access_loop"
+iteration_count = 64
+[benchmark.modules.data]
+family = "line_shuffle_pointer_chain"
+page_count = 8
+nodes_per_page = 64
+
+[[benchmark.modules]]
+instance_id = "m4"
+template_id = "random_data"
+[benchmark.modules.instruction]
+family = "data_access_loop"
+iteration_count = 64
+[benchmark.modules.data]
+family = "random_pointer_chain"
+page_count = 8
+nodes_per_page = 64

@@ -1,0 +1,66 @@
+schema_version = 1
+
+[build]
+toolchain_profile_id = "ohos_clang"
+output_subdir = "multi_module"
+# force_rebuild 默认 false；需要忽略缓存时改为 true。
+
+[benchmark]
+benchmark_id = "multi_module"
+# seed 默认 1337，用于可复现的随机指令布局与 Data 布局。
+seed = 1337
+
+[benchmark.memory]
+# 以下均为默认值；保留在示例中用于说明完整配置。
+allocator = "posix"
+advice = "default"
+arena_gap_bytes = 0
+prefault = false
+
+[benchmark.execution]
+default_iterations = 10000
+warmup_iterations = 100
+
+[[benchmark.modules]]
+instance_id = "m0"
+template_id = "hot"
+# repeat_count 默认 1。
+repeat_count = 1
+
+[benchmark.modules.instruction]
+family = "hot_loop"
+size_bytes = 4096
+# branch_pairs_per_unit 默认 3。
+branch_pairs_per_unit = 2
+
+[[benchmark.modules]]
+instance_id = "m1"
+template_id = "fetch_pressure"
+
+[benchmark.modules.instruction]
+family = "block_chain"
+block_count = 256
+# block_align_bytes 默认 64，branch_pairs_per_block 默认 0。
+direct_run_length = 8
+layout = "full_shuffle"
+
+[benchmark.modules.data]
+# 有 data 时自动向每个 instruction unit 插入 1 条 load，无 fusion 参数。
+family = "random_pointer_chain"
+page_count = 32
+nodes_per_page = 64
+
+[[benchmark.modules]]
+instance_id = "m2"
+template_id = "data_pressure"
+
+[benchmark.modules.instruction]
+family = "data_access_loop"
+iteration_count = 256
+
+[benchmark.modules.data]
+family = "page_stride_pointer_chain"
+page_count = 64
+nodes_per_page = 8
+# page_stride 默认 1。
+page_stride = 3

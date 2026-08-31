@@ -1,0 +1,859 @@
+
+% Journals
+
+% First the Full Name is given, then the abbreviation used in the AMS Math
+% Reviews, with an indication if it could not be found there.
+% Note the 2nd overwrites the 1st, so swap them if you want the full name.
+
+ %{AMS}
+ @String{AMSTrans = "American Mathematical Society Translations" }
+ @String{AMSTrans = "Amer. Math. Soc. Transl." }
+ @String{BullAMS = "Bulletin of the American Mathematical Society" }
+ @String{BullAMS = "Bull. Amer. Math. Soc." }
+ @String{ProcAMS = "Proceedings of the American Mathematical Society" }
+ @String{ProcAMS = "Proc. Amer. Math. Soc." }
+ @String{TransAMS = "Transactions of the American Mathematical Society" }
+ @String{TransAMS = "Trans. Amer. Math. Soc." }
+
+ %ACM
+ @String{CACM = "Communications of the {ACM}" }
+ @String{CACM = "Commun. {ACM}" }
+ @String{CompServ = "Comput. Surveys" }
+ @String{JACM = "J. ACM" }
+ @String{ACMMathSoft = "{ACM} Transactions on Mathematical Software" }
+ @String{ACMMathSoft = "{ACM} Trans. Math. Software" }
+ @String{SIGNUM = "{ACM} {SIGNUM} Newsletter" }
+ @String{SIGNUM = "{ACM} {SIGNUM} Newslett." }
+
+ @String{AmerSocio = "American Journal of Sociology" }
+ @String{AmerStatAssoc = "Journal of the American Statistical Association" }
+ @String{AmerStatAssoc = "J. Amer. Statist. Assoc." }
+ @String{ApplMathComp = "Applied Mathematics and Computation" }
+ @String{ApplMathComp = "Appl. Math. Comput." }
+ @String{AmerMathMonthly = "American Mathematical Monthly" }
+ @String{AmerMathMonthly = "Amer. Math. Monthly" }
+ @String{BIT = "{BIT}" }
+ @String{BritStatPsych = "British Journal of Mathematical and Statistical
+          Psychology" }
+ @String{BritStatPsych = "Brit. J. Math. Statist. Psych." }
+ @String{CanMathBull = "Canadian Mathematical Bulletin" }
+ @String{CanMathBull = "Canad. Math. Bull." }
+ @String{CompApplMath = "Journal of Computational and Applied Mathematics" }
+ @String{CompApplMath = "J. Comput. Appl. Math." }
+ @String{CompPhys = "Journal of Computational Physics" }
+ @String{CompPhys = "J. Comput. Phys." }
+ @String{CompStruct = "Computers and Structures" }
+ @String{CompStruct = "Comput. \& Structures" }
+ @String{CompJour = "The Computer Journal" }
+ @String{CompJour = "Comput. J." }
+ @String{CompSysSci = "Journal of Computer and System Sciences" }
+ @String{CompSysSci = "J. Comput. System Sci." }
+ @String{Computing = "Computing" }
+ @String{ContempMath = "Contemporary Mathematics" }
+ @String{ContempMath = "Contemp. Math." }
+ @String{Crelle = "Crelle's Journal" }
+ @String{GiornaleMath = "Giornale di Mathematiche" }
+ @String{GiornaleMath = "Giorn. Mat." } % didn't find in AMS MR., ibid.
+
+ %IEEE
+ @String{Computer = "{IEEE} Computer" }
+ @String{IEEETransComp = "{IEEE} Transactions on Computers" }
+ @String{IEEETransComp = "{IEEE} Trans. Comput." }
+ @String{IEEETransAC = "{IEEE} Transactions on Automatic Control" }
+ @String{IEEETransAC = "{IEEE} Trans. Automat. Control" }
+ @String{IEEESpec = "{IEEE} Spectrum" } % didn't find in AMS MR
+ @String{ProcIEEE = "Proceedings of the {IEEE}" }
+ @String{ProcIEEE = "Proc. {IEEE}" } % didn't find in AMS MR
+ @String{IEEETransAeroElec = "{IEEE} Transactions on Aerospace and Electronic
+     Systems" }
+ @String{IEEETransAeroElec = "{IEEE} Trans. Aerospace Electron. Systems" }
+
+ @String{IMANumerAna = "{IMA} Journal of Numerical Analysis" }
+ @String{IMANumerAna = "{IMA} J. Numer. Anal." }
+ @String{InfProcLet = "Information Processing Letters" }
+ @String{InfProcLet = "Inform. Process. Lett." }
+ @String{InstMathApp = "Journal of the Institute of Mathematics and
+     its Applications" }
+ @String{InstMathApp = "J. Inst. Math. Appl." }
+ @String{IntControl = "International Journal of Control" }
+ @String{IntControl = "Internat. J. Control" }
+ @String{IntNumerEng = "International Journal for Numerical Methods in
+     Engineering" }
+ @String{IntNumerEng = "Internat. J. Numer. Methods Engrg." }
+ @String{IntSuper = "International Journal of Supercomputing Applications" }
+ @String{IntSuper = "Internat. J. Supercomputing Applic." } % didn't find
+%% in AMS MR
+ @String{Kibernetika = "Kibernetika" }
+ @String{JResNatBurStand = "Journal of Research of the National Bureau
+     of Standards" }
+ @String{JResNatBurStand = "J. Res. Nat. Bur. Standards" }
+ @String{LinAlgApp = "Linear Algebra and its Applications" }
+ @String{LinAlgApp = "Linear Algebra Appl." }
+ @String{MathAnaAppl = "Journal of Mathematical Analysis and Applications" }
+ @String{MathAnaAppl = "J. Math. Anal. Appl." }
+ @String{MathAnnalen = "Mathematische Annalen" }
+ @String{MathAnnalen = "Math. Ann." }
+ @String{MathPhys = "Journal of Mathematical Physics" }
+ @String{MathPhys = "J. Math. Phys." }
+ @String{MathComp = "Mathematics of Computation" }
+ @String{MathComp = "Math. Comp." }
+ @String{MathScand = "Mathematica Scandinavica" }
+ @String{MathScand = "Math. Scand." }
+ @String{TablesAidsComp = "Mathematical Tables and Other Aids to Computation" }
+ @String{TablesAidsComp = "Math. Tables Aids Comput." }
+ @String{NumerMath = "Numerische Mathematik" }
+ @String{NumerMath = "Numer. Math." }
+ @String{PacificMath = "Pacific Journal of Mathematics" }
+ @String{PacificMath = "Pacific J. Math." }
+ @String{ParDistComp = "Journal of Parallel and Distributed Computing" }
+ @String{ParDistComp = "J. Parallel and Distrib. Comput." } % didn't find
+%% in AMS MR
+ @String{ParComputing = "Parallel Computing" }
+ @String{ParComputing = "Parallel Comput." }
+ @String{PhilMag = "Philosophical Magazine" }
+ @String{PhilMag = "Philos. Mag." }
+ @String{ProcNAS = "Proceedings of the National Academy of Sciences
+                    of the USA" }
+ @String{ProcNAS = "Proc. Nat. Acad. Sci. U. S. A." }
+ @String{Psychometrika = "Psychometrika" }
+ @String{QuartMath = "Quarterly Journal of Mathematics, Oxford, Series (2)" }
+ @String{QuartMath = "Quart. J. Math. Oxford Ser. (2)" }
+ @String{QuartApplMath = "Quarterly of Applied Mathematics" }
+ @String{QuartApplMath = "Quart. Appl. Math." }
+ @String{RevueInstStat = "Review of the International Statisical Institute" }
+ @String{RevueInstStat = "Rev. Inst. Internat. Statist." }
+
+ %SIAM
+ @String{JSIAM = "Journal of the Society for Industrial and Applied
+     Mathematics" }
+ @String{JSIAM = "J. Soc. Indust. Appl. Math." }
+ @String{JSIAMB = "Journal of the Society for Industrial and Applied
+     Mathematics, Series B, Numerical Analysis" }
+ @String{JSIAMB = "J. Soc. Indust. Appl. Math. Ser. B Numer. Anal." }
+ @String{SIAMAlgMeth = "{SIAM} Journal on Algebraic and Discrete Methods" }
+ @String{SIAMAlgMeth = "{SIAM} J. Algebraic Discrete Methods" }
+ @String{SIAMAppMath = "{SIAM} Journal on Applied Mathematics" }
+ @String{SIAMAppMath = "{SIAM} J. Appl. Math." }
+ @String{SIAMComp = "{SIAM} Journal on Computing" }
+ @String{SIAMComp = "{SIAM} J. Comput." }
+ @String{SIAMMatrix = "{SIAM} Journal on Matrix Analysis and Applications" }
+ @String{SIAMMatrix = "{SIAM} J. Matrix Anal. Appl." }
+ @String{SIAMNumAnal = "{SIAM} Journal on Numerical Analysis" }
+ @String{SIAMNumAnal = "{SIAM} J. Numer. Anal." }
+ @String{SIAMReview = "{SIAM} Review" }
+ @String{SIAMReview = "{SIAM} Rev." }
+ @String{SIAMSciStat = "{SIAM} Journal on Scientific and Statistical
+     Computing" }
+ @String{SIAMSciStat = "{SIAM} J. Sci. Statist. Comput." }
+
+ @String{SoftPracExp = "Software Practice and Experience" }
+ @String{SoftPracExp = "Software Prac. Experience" } % didn't find in AMS MR
+ @String{StatScience = "Statistical Science" }
+ @String{StatScience = "Statist. Sci." }
+ @String{Techno = "Technometrics" }
+ @String{USSRCompMathPhys = "{USSR} Computational Mathematics and Mathematical
+     Physics" }
+ @String{USSRCompMathPhys = "{U. S. S. R.} Comput. Math. and Math. Phys." }
+ @String{VLSICompSys = "Journal of {VLSI} and Computer Systems" }
+ @String{VLSICompSys = "J. {VLSI} Comput. Syst." }
+ @String{ZAngewMathMech = "Zeitschrift fur Angewandte Mathematik und
+     Mechanik" }
+ @String{ZAngewMathMech = "Z. Angew. Math. Mech." }
+ @String{ZAngewMathPhys = "Zeitschrift fur Angewandte Mathematik und Physik" }
+ @String{ZAngewMathPhys = "Z. Angew. Math. Phys." }
+
+% Publishers % ================================================= |
+
+ @String{Academic = "Academic Press" }
+ @String{ACMPress = "{ACM} Press" }
+ @String{AdamHilger = "Adam Hilger" }
+ @String{AddisonWesley = "Addison-Wesley" }
+ @String{AllynBacon = "Allyn and Bacon" }
+ @String{AMS = "American Mathematical Society" }
+ @String{Birkhauser = "Birkh{\"a}user" }
+ @String{CambridgePress = "Cambridge University Press" }
+ @String{Chelsea = "Chelsea" }
+ @String{ClaredonPress = "Claredon Press" }
+ @String{DoverPub = "Dover Publications" }
+ @String{Eyolles = "Eyolles" }
+ @String{HoltRinehartWinston = "Holt, Rinehart and Winston" }
+ @String{Interscience = "Interscience" }
+ @String{JohnsHopkinsPress = "The Johns Hopkins University Press" }
+ @String{JohnWileySons = "John Wiley and Sons" }
+ @String{Macmillan = "Macmillan" }
+ @String{MathWorks = "The Math Works Inc." }
+ @String{McGrawHill = "McGraw-Hill" }
+ @String{NatBurStd = "National Bureau of Standards" }
+ @String{NorthHolland = "North-Holland" }
+ @String{OxfordPress = "Oxford University Press" }  %address Oxford or London?
+ @String{PergamonPress = "Pergamon Press" }
+ @String{PlenumPress = "Plenum Press" }
+ @String{PrenticeHall = "Prentice-Hall" }
+ @String{SIAMPub = "{SIAM} Publications" }
+ @String{Springer = "Springer-Verlag" }
+ @String{TexasPress = "University of Texas Press" }
+ @String{VanNostrand = "Van Nostrand" }
+ @String{WHFreeman = "W. H. Freeman and Co." }
+
+%Entries
+
+@article{lowe2020gem5,
+    author={Lowe-Power, Jason and Ahmad, Abdul Mutaal and Akram, Ayaz and Alian, Mohammad and Amslinger, Rico and Andreozzi, Matteo and Armejach, Adri{\`a} and Asmussen, Nils and Beckmann, Brad and Bharadwaj, Srikant and others},
+  title={The gem5 simulator: Version 20.0+},
+  journal={arXiv preprint arXiv:2007.03152},
+  year={2020}
+}
+
+@article{DBLP:journals/pomacs/PandeyY024,
+  author       = {Santosh Pandey and
+                  Amir Yazdanbakhsh and
+                  Hang Liu},
+  title        = {{TAO:} Re-Thinking DL-based Microarchitecture Simulation},
+  journal      = {{POMACS}},
+  volume       = {8},
+  number       = {2},
+  pages        = {28:1--28:25},
+  year         = {2024},
+}
+
+@inproceedings{DBLP:conf/micro/BaiHWMLZ0023,
+  author       = {Chen Bai and
+                  Jiayi Huang and
+                  Xuechao Wei and
+                  Yuzhe Ma and
+                  Sicheng Li and
+                  Hongzhong Zheng and
+                  Bei Yu and
+                  Yuan Xie},
+  title        = {ArchExplorer: Microarchitecture Exploration Via Bottleneck Analysis},
+  booktitle    = {{MICRO}},
+  pages        = {268--282},
+  publisher    = {{ACM}},
+  year         = {2023}
+}
+
+@article{DBLP:journals/tcad/WangYTHLLYF24,
+  author       = {Duo Wang and
+                  Mingyu Yan and
+                  Yihan Teng and
+                  Dengke Han and
+                  Xin Liu and
+                  Wenming Li and
+                  Xiaochun Ye and
+                  Dongrui Fan},
+  title        = {MoDSE: {A} High-Accurate Multiobjective Design Space Exploration Framework
+                  for {CPU} Microarchitectures},
+  journal      = {{TCAD}},
+  volume       = {43},
+  number       = {5},
+  pages        = {1525--1537},
+  year         = {2024}
+}
+
+@inproceedings{DBLP:conf/isca/ShaoRWB14,
+  author       = {Yakun Sophia Shao and
+                  Brandon Reagen and
+                  Gu{-}Yeon Wei and
+                  David M. Brooks},
+  title        = {Aladdin: {A} pre-RTL, power-performance accelerator simulator enabling
+                  large design space exploration of customized architectures},
+  booktitle    = {{ISCA}},
+  pages        = {97--108},
+  publisher    = {{IEEE} Computer Society},
+  year         = {2014}
+}
+
+@article{DBLP:journals/ccfthpc/LiuFWXHW24,
+  author       = {Jianfeng Liu and
+                  Jianbin Fang and
+                  Ting Wang and
+                  Jing Xie and
+                  Chun Huang and
+                  Zheng Wang},
+  title        = {Efficient compiler optimization by modeling passes dependence},
+  journal      = {CCF THPC},
+  volume       = {6},
+  number       = {6},
+  pages        = {588--607},
+  year         = {2024}
+}
+
+@inproceedings{DBLP:conf/cgo/PanE06,
+  author       = {Zhelong Pan and
+                  Rudolf Eigenmann},
+  title        = {Fast and Effective Orchestration of Compiler Optimizations for Automatic
+                  Performance Tuning},
+  booktitle    = {{CGO}},
+  pages        = {319--332},
+  publisher    = {{IEEE} Computer Society},
+  year         = {2006}
+}
+
+@inproceedings{DBLP:conf/ipps/AshrafGKD17,
+  author       = {Rizwan A. Ashraf and
+                  Roberto Gioiosa and
+                  Gokcen Kestor and
+                  Ronald F. DeMara},
+  title        = {Exploring the Effect of Compiler Optimizations on the Reliability
+                  of {HPC} Applications},
+  booktitle    = {{IPDPS}},
+  pages        = {1274--1283},
+  publisher    = {{IEEE} Computer Society},
+  year         = {2017}
+}
+
+@inproceedings{DBLP:conf/pldi/LukCMPKLWRH05,
+  author       = {Chi{-}Keung Luk and
+                  Robert S. Cohn and
+                  Robert Muth and
+                  Harish Patil and
+                  Artur Klauser and
+                  P. Geoffrey Lowney and
+                  Steven Wallace and
+                  Vijay Janapa Reddi and
+                  Kim M. Hazelwood},
+  editor       = {Vivek Sarkar and
+                  Mary W. Hall},
+  title        = {Pin: building customized program analysis tools with dynamic instrumentation},
+  booktitle    = {{SIGPLAN}},
+  pages        = {190--200},
+  publisher    = {{ACM}},
+  year         = {2005}
+}
+
+@inproceedings{DBLP:conf/pldi/NethercoteS07,
+  author       = {Nicholas Nethercote and
+                  Julian Seward},
+  editor       = {Jeanne Ferrante and
+                  Kathryn S. McKinley},
+  title        = {Valgrind: a framework for heavyweight dynamic binary instrumentation},
+  booktitle    = {{SIGPLAN}},
+  pages        = {89--100},
+  publisher    = {{ACM}},
+  year         = {2007}
+}
+
+@article{DBLP:journals/taco/ZhangG05,
+  author       = {Xiangyu Zhang and
+                  Rajiv Gupta},
+  title        = {Whole execution traces and their applications},
+  journal      = {{TACO}},
+  volume       = {2},
+  number       = {3},
+  pages        = {301--334},
+  year         = {2005}
+}
+
+@inproceedings{DBLP:conf/pldi/SridharanFB07,
+  author       = {Manu Sridharan and
+                  Stephen J. Fink and
+                  Rastislav Bod{\'i}k},
+  editor       = {Jeanne Ferrante and
+                  Kathryn S. McKinley},
+  title        = {Thin slicing},
+  booktitle    = {{SIGPLAN}},
+  pages        = {112--122},
+  publisher    = {{ACM}},
+  year         = {2007},
+}
+
+@inproceedings{DBLP:conf/pldi/ZhangG04,
+  author       = {Xiangyu Zhang and
+                  Rajiv Gupta},
+  editor       = {William Pugh and
+                  Craig Chambers},
+  title        = {Cost effective dynamic program slicing},
+  booktitle    = {{SIGPLAN}},
+  pages        = {94--106},
+  publisher    = {{ACM}},
+  year         = {2004}
+}
+
+@inproceedings{DBLP:conf/pldi/EmamiGH94,
+  author       = {Maryam Emami and
+                  Rakesh Ghiya and
+                  Laurie J. Hendren},
+  title        = {Context-Sensitive Interprocedural Points-to Analysis in the Presence
+                  of Function Pointers},
+  booktitle    = {{SIGPLAN}},
+  pages        = {242--256},
+  publisher    = {{ACM}},
+  year         = {1994}
+}
+
+@inproceedings{DBLP:conf/cgo/LattnerA04,
+  author       = {Chris Lattner and
+                  Vikram S. Adve},
+  title        = {{LLVM:} a compilation framework for lifelong program analysis {\&}
+                  transformation},
+  booktitle    = {CGO},
+  pages        = {75--88},
+  publisher    = {{IEEE} Computer Society},
+  year         = {2004}
+}
+
+@inproceedings{DBLP:conf/isola/XuKZ10,
+  author       = {Zhongxing Xu and
+                  Ted Kremenek and
+                  Jian Zhang},
+  editor       = {Tiziana Margaria and
+                  Bernhard Steffen},
+  title        = {A Memory Model for Static Analysis of {C} Programs},
+  booktitle    = {{ISoLA}},
+  series       = {Lecture Notes in Computer Science},
+  volume       = {6415},
+  pages        = {535--548},
+  publisher    = {Springer},
+  year         = {2010}
+}
+
+%binary slice
+
+@article{liu2024pac,
+  author       = {Changxi Liu and
+                  Alen Sabu and
+                  Akanksha Chaudhari and
+                  Qingxuan Kang and
+                  Trevor E. Carlson},
+  title        = {Pac-Sim: Simulation of Multi-threaded Workloads using Intelligent,
+                  Live Sampling},
+  booktitle    = {{TACO}},
+  journal      = {{ACM} Trans. Archit. Code Optim.},
+  volume       = {21},
+  number       = {4},
+  pages        = {81:1--81:26},
+  year         = {2024},
+}
+
+@article{weiser1984program,
+  author       = {Mark D. Weiser},
+  title        = {Program Slicing},
+  booktitle    = {{TSE}},
+  journal      = {{IEEE} Trans. Software Eng.},
+  volume       = {10},
+  number       = {4},
+  pages        = {352--357},
+  year         = {1984},
+}
+
+@article{yadavally2024learning,
+  author       = {Aashish Yadavally and
+                  Yi Li and
+                  Shaohua Wang and
+                  Tien N. Nguyen},
+  title        = {A Learning-Based Approach to Static Program Slicing},
+  booktitle    = {{PACMPL}},
+  journal      = {Proc. {ACM} Program. Lang.},
+  volume       = {8},
+  number       = {{OOPSLA1}},
+  pages        = {83--109},
+  year         = {2024},
+}
+
+@inproceedings{sherwood2002automatically,
+  author       = {Timothy Sherwood and
+                  Erez Perelman and
+                  Greg Hamerly and
+                  Brad Calder},
+  editor       = {Kourosh Gharachorloo and
+                  David A. Wood},
+  title        = {Automatically characterizing large scale program behavior},
+  booktitle    = {{ASPLOS}},
+  pages        = {45--57},
+  publisher    = {{ACM}},
+  year         = {2002},
+}
+
+@inproceedings{carlson2014barrierpoint,
+  author       = {Trevor E. Carlson and
+                  Wim Heirman and
+                  Kenzo Van Craeynest and
+                  Lieven Eeckhout},
+  title        = {BarrierPoint: Sampled simulation of multi-threaded applications},
+  booktitle    = {{ISPASS}},
+  pages        = {2--12},
+  publisher    = {{IEEE} Computer Society},
+  year         = {2014},
+}
+
+@techreport{crozier2009improving,
+  author       = {Paul Stewart Crozier and
+                  Heidi K. Thornquist and
+                  Robert W. Numrich and
+                  Alan B. Williams and
+                  Harold Carter Edwards and
+                  Eric Richard Keiter and
+                  Mahesh Rajan and
+                  James M. Willenbring and
+                  Douglas W. Doerfler and
+                  Michael Allen Heroux},
+  title        = {Improving performance via mini-applications},
+  pages        = {1--28},
+  publisher    = {Sandia National Laboratories},
+  year         = {2009}
+}
+
+@article{zhang2017ccodeextractor,
+  author       = {Qiliang Zhang and
+                  Yu Zhang and
+                  Kun Zhou},
+  title        = {{CCodeExtractor}: Automatic Approach of Function Extraction for {C} Programs},
+  journal      = {Computer Science},
+  volume       = {44},
+  number       = {4},
+  pages        = {16--20},
+  year         = {2017}
+}
+
+@techreport{cook2017proxy,
+  author       = {Jeanine Cook and
+                  Hal Finkel and
+                  Christoph Junghams and
+                  Peter McCorquodale and
+                  Robert Pavel and
+                  David F. Richards},
+  title        = {Proxy app prospectus for {ECP} application development projects},
+  pages        = {1--25},
+  publisher    = {Lawrence Livermore National Lab},
+  year         = {2017}
+}
+% https://www.osti.gov/biblio/1365803
+
+@article{tsantalis2011identification,
+  author       = {Nikolaos Tsantalis and
+                  Alexander Chatzigeorgiou},
+  title        = {Identification of extract method refactoring opportunities for the
+                  decomposition of methods},
+  journal      = {{JSS}},
+  volume       = {84},
+  number       = {10},
+  pages        = {1757--1782},
+  year         = {2011},
+}
+
+@inproceedings{sabu2022looppoint,
+  author       = {Alen Sabu and
+                  Harish Patil and
+                  Wim Heirman and
+                  Trevor E. Carlson},
+  title        = {LoopPoint: Checkpoint-driven Sampled Simulation for Multi-threaded
+                  Applications},
+  booktitle    = {{HPCA}},
+  pages        = {604--618},
+  publisher    = {{IEEE}},
+  year         = {2022},
+}
+
+@inproceedings{patil2021elfies,
+  author       = {Harish Patil and
+                  Alexander Isaev and
+                  Wim Heirman and
+                  Alen Sabu and
+                  Ali Hajiabadi and
+                  Trevor E. Carlson},
+  editor       = {Jae W. Lee and
+                  Mary Lou Soffa and
+                  Ayal Zaks},
+  title        = {ELFies: Executable Region Checkpoints for Performance Analysis and
+                  Simulation},
+  booktitle    = {{CGO}},
+  pages        = {126--136},
+  publisher    = {{IEEE}},
+  year         = {2021},
+}
+
+@inproceedings{patil2010pinplay,
+  author       = {Harish Patil and
+                  Cristiano Pereira and
+                  Mack Stallcup and
+                  Gregory Lueck and
+                  James Cownie},
+  editor       = {Andreas Moshovos and
+                  J. Gregory Steffan and
+                  Kim M. Hazelwood and
+                  David R. Kaeli},
+  title        = {PinPlay: a framework for deterministic replay and reproducible analysis
+                  of parallel programs},
+  booktitle    = {{CGO} 2010},
+  pages        = {2--11},
+  publisher    = {{ACM}},
+  year         = {2010},
+}
+
+@inproceedings{ansel2009dmtcp,
+  author       = {Jason Ansel and
+                  Kapil Arya and
+                  Gene Cooperman},
+  title        = {{DMTCP:} Transparent checkpointing for cluster computations and the
+                  desktop},
+  booktitle    = {{IPDPS}},
+  pages        = {1--12},
+  publisher    = {{IEEE}},
+  year         = {2009},
+}
+
+@inproceedings{schubert2019phasar,
+  author       = {Philipp Dominik Schubert and
+                  Ben Hermann and
+                  Eric Bodden},
+  editor       = {Tom{\'{a}}s Vojnar and
+                  Lijun Zhang},
+  title        = {PhASAR: An Inter-procedural Static Analysis Framework for {C/C++}},
+  booktitle    = {{TACAS}},
+  series       = {Lecture Notes in Computer Science},
+  volume       = {11428},
+  pages        = {393--410},
+  publisher    = {Springer},
+  year         = {2019},
+}
+
+@techreport{quinlan2019rose,
+  author       = {Dan Quinlan and
+                  Markus Schordan and
+                  Rob Mazke and
+                  Pei-Hung Lin and
+                  Jim Leek and
+                  Justin Too and
+                  Chuhua Liao and
+                  Craig Rassmussen},
+  title        = {{ROSE} compiler framework},
+  pages        = {1--45},
+  publisher    = {Lawrence Livermore National Laboratory},
+  year         = {2019}
+}
+% https://www.osti.gov/biblio/1547714
+
+@article{messina2017exascale,
+  author       = {Paul Messina},
+  title        = {The Exascale Computing Project},
+  journal      = {{CiSE}},
+  volume       = {19},
+  number       = {3},
+  pages        = {63--67},
+  year         = {2017},
+}
+
+
+@inproceedings{luo2024siesta,
+  author       = {Jiyu Luo and
+                  Tao Yan and
+                  Qingguo Xu and
+                  Jingwei Sun and
+                  Guangzhong Sun},
+  title        = {Siesta: Synthesizing Proxy Applications for {MPI} Programs},
+  booktitle    = {{CLUSTER}},
+  pages        = {14--26},
+  publisher    = {{IEEE}},
+  year         = {2024},
+}
+
+@inproceedings{panda2017proxy,
+  title={Proxy benchmarks for emerging big-data workloads},
+  author={Panda, Reena and John, Lizy Kurian},
+  booktitle={{PACT}},
+  pages={105--116},
+  year={2017},
+  organization={IEEE}
+}
+
+@inproceedings{DBLP:conf/pldi/AllamanisP0BL20,
+  author       = {Miltiadis Allamanis and
+                  Earl T. Barron and
+                  René Just and
+                  Charles Sutton},
+  title        = {Typilus: neural type hints},
+  booktitle    = {{SIGPLAN}},
+  pages        = {91--105},
+  publisher    = {{ACM}},
+  year         = {2020}
+}
+
+@inproceedings{DBLP:conf/ijcai/LiZSLZ18,
+  author       = {Jian Li and
+                  Yue Wang and
+                  Michael R. Lyu and
+                  Irwin King},
+  title        = {Code Completion with Neural Attention and Pointer Networks},
+  booktitle    = {{IJCAI}},
+  pages        = {4159--4165},
+  publisher    = {ijcai.org},
+  year         = {2018}
+}
+
+%checkpoint
+@inproceedings{litzkow1988condor,
+  author       = {Michael J. Litzkow and
+                  Miron Livny and
+                  Matt W. Mutka},
+  title        = {Condor - {A} Hunter of Idle Workstations},
+  booktitle    = {{ICDCS}},
+  pages        = {104--111},
+  publisher    = {{IEEE} Computer Society},
+  year         = {1988},
+}
+
+@inproceedings{hargrove2006berkeley,
+  author       = {Paul H. Hargrove and
+                  Jason C. Duell},
+  title        = {Berkeley lab checkpoint/restart ({BLCR}) for linux clusters},
+  booktitle    = {Journal of Physics: Conference Series},
+  pages        = {494},
+  publisher    = {{IOP} Publishing},
+  year         = {2006}
+}
+% https://iopscience.iop.org/article/10.1088/1742-6596/46/1/494
+
+
+@article{li2018hps,
+  author       = {Junhao Li},
+  title        = {{HPS:} {A} {C++11} High Performance Serialization Library},
+  journal      = {CoRR},
+  volume       = {abs/1811.04556},
+  year         = {2018},
+}
+
+@article{rodriguez2010cppc,
+  author       = {Gabriel Rodr{\'{\i}}guez and
+                  Mar{\'{\i}}a J. Mart{\'{\i}}n and
+                  Patricia Gonz{\'{a}}lez and
+                  Juan Touri{\~{n}}o and
+                  Ramon Doallo},
+  title        = {{CPPC:} a compiler-assisted tool for portable checkpointing of message-passing
+                  applications},
+  journal      = {CCPE},
+  volume       = {22},
+  number       = {6},
+  pages        = {749--766},
+  year         = {2010},
+}
+
+@inproceedings{poeschel2021transitioning,
+  author       = {Franz Poeschel and
+                  Juncheng E and
+                  William F. Godoy and
+                  Norbert Podhorszki and
+                  Scott Klasky and
+                  Greg Eisenhauer and
+                  Philip E. Davis and
+                  Lipeng Wan and
+                  Ana Gainaru and
+                  Junmin Gu and
+                  Fabian Koller and
+                  Ren{\'{e}} Widera and
+                  Michael Bussmann and
+                  Axel Huebl},
+  editor       = {Jeffrey Nichols and
+                  Arthur Barney Maccabe and
+                  James J. Nutaro and
+                  Swaroop Pophale and
+                  Pravallika Devineni and
+                  Theresa Ahearn and
+                  Becky Verastegui},
+  title        = {Transitioning from File-Based {HPC} Workflows to Streaming Data Pipelines
+                  with openPMD and {ADIOS2}},
+  booktitle    = {{SMC}},
+  series       = {Communications in Computer and Information Science},
+  volume       = {1512},
+  pages        = {99--118},
+  publisher    = {Springer},
+  year         = {2021},
+}
+
+@misc{arya2022dmtcp,
+  author       = {Kapil Arya and
+                  Gene Cooperman and
+                  Rohan Garg and
+                  Jiajun Cao and
+                  Artem Polyakov},
+  title        = {{DMTCP}: Distributed multithreaded checkpointing},
+  publisher    = {DMTCP Project},
+  year         = {2022}
+}
+% http://dmtcp.sourceforge.net/
+
+@inproceedings{bautista2011fti,
+  author       = {Leonardo Arturo Bautista{-}Gomez and
+                  Seiji Tsuboi and
+                  Dimitri Komatitsch and
+                  Franck Cappello and
+                  Naoya Maruyama and
+                  Satoshi Matsuoka},
+  editor       = {Scott Lathrop and
+                  Jim Costa and
+                  William Kramer},
+  title        = {{FTI:} high performance fault tolerance interface for hybrid systems},
+  booktitle    = {{SC}},
+  pages        = {32:1--32:32},
+  publisher    = {{ACM}},
+  year         = {2011},
+}
+
+@inproceedings{islam2012mcrengine,
+  author       = {Tanzima Zerin Islam and
+                  Kathryn M. Mohror and
+                  Saurabh Bagchi and
+                  Adam Moody and
+                  Bronis R. de Supinski and
+                  Rudolf Eigenmann},
+  editor       = {Jeffrey K. Hollingsworth},
+  title        = {McrEngine: a scalable checkpointing system using data-aware aggregation
+                  and compression},
+  booktitle    = {{SC}},
+  pages        = {17},
+  publisher    = {{IEEE/ACM}},
+  year         = {2012},
+}
+
+@article{nicolae2021veloc,
+author    = {Bogdan Nicolae and Adam Moody and
+             Gregory Kosinovsky and Kathryn M. Mohror and
+             Franck Cappello},
+title     = {{VELOC}: VEry Low Overhead Checkpointing in the
+Age of Exascale},
+journal   = {CoRR},
+volume    = {abs/2103.02131},
+year      = {2021},
+url       = {https://arxiv.org/abs/2103.02131},
+doi       = {10.48550/arXiv.2103.02131}
+}
+
+@inproceedings{lehr2021tool,
+  author       = {Jan{-}Patrick Lehr and
+                  Christian H. Bischof and
+                  Florian Dewald and
+                  Heiko Mantel and
+                  Mohammad Norouzi and
+                  Felix Wolf},
+  editor       = {Xian{-}He Sun and
+                  Sameer Shende and
+                  Laxmikant V. Kal{\'{e}} and
+                  Yong Chen},
+  title        = {Tool-Supported Mini-App Extraction to Facilitate Program Analysis
+                  and Parallelization},
+  booktitle    = {{ICPP}},
+  pages        = {35:1--35:10},
+  publisher    = {{ACM}},
+  year         = {2021},
+}
+@article{DBLP:journals/cacm/Kahn62,
+  author       = {Arthur B. Kahn},
+  title        = {Topological sorting of large networks},
+  journal      = {Commun. {ACM}},
+  volume       = {5},
+  number       = {11},
+  pages        = {558--562},
+  year         = {1962}
+}
+
+@article{DBLP:journals/siamcomp/Tarjan72,
+  author       = {Robert Endre Tarjan},
+  title        = {Depth-First Search and Linear Graph Algorithms},
+  journal      = {{SIAM}},
+  volume       = {1},
+  number       = {2},
+  pages        = {146--160},
+  year         = {1972}
+}
+
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////

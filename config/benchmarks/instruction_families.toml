@@ -1,0 +1,40 @@
+schema_version = 1
+
+[build]
+toolchain_profile_id = "ohos_clang"
+output_subdir = "instruction_families"
+
+[benchmark]
+benchmark_id = "instruction_families"
+
+[[benchmark.modules]]
+instance_id = "m0"
+template_id = "hot"
+[benchmark.modules.instruction]
+family = "hot_loop"
+size_bytes = 4096
+
+[[benchmark.modules]]
+instance_id = "m1"
+template_id = "cold_chain"
+[benchmark.modules.instruction]
+family = "block_chain"
+block_count = 64
+direct_run_length = 1
+layout = "full_shuffle"
+
+[[benchmark.modules]]
+instance_id = "m2"
+template_id = "itlb"
+[benchmark.modules.instruction]
+family = "itlb_walk"
+function_count = 32
+cache_lines_per_page = 1
+mode = "chain"
+
+[[benchmark.modules]]
+instance_id = "m3"
+template_id = "data_loop_shell"
+[benchmark.modules.instruction]
+family = "data_access_loop"
+iteration_count = 256
